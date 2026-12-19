@@ -1,0 +1,453 @@
+package justfatlard.baby_ender_dragon;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.ConversionParams;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.FlyingMoveControl;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.SitWhenOrderedToGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
+import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A young ender dragon, at whichever {@link Stage} its type says.
+ *
+ * <p>It belongs to whoever was there when it hatched, or failing anyone, the first player to come
+ * near it. It follows them, sits when told, and fights whatever fights them. It grows a stage at a
+ * time while it is loaded, and a golden dandelion holds it at the stage it is, as it holds a baby
+ * animal; a second one lets it grow again. Past the last stage it is the ender dragon, and owns
+ * nobody.
+ *
+ * <p><b>Riding.</b> From the adolescent on it takes a saddle. Its rider's game has no class for it
+ * (Pandorical draws it from a model), so nothing on the rider's side can move it: the server steers
+ * it from the keys the rider holds, which every client sends, and from where the rider looks. That
+ * is why it names no controlling passenger: naming one hands the vehicle's position to the rider's
+ * client, which here has nothing to simulate it with. See Big Boats, which learned this first.
+ */
+public class Hatchling extends TamableAnimal {
+	/** How long the dandelion's particles show, and its cooldown: the tadpole's. */
+	private static final int LOCK_PARTICLE_TICKS = 40;
+	private static final int ROOM_CHECK_EVERY = 20;
+	/** A wild hatchling takes to the first player this close. */
+	private static final double IMPRINT_RANGE = 8.0;
+	/** Over the walking speed, holding sprint. */
+	private static final double SPRINT = 1.6;
+	/** Blocks a tick in the air, at full tilt: a little faster than a horse at a gallop. */
+	private static final double FLY_SPEED = 0.7;
+	/** How much of the wanted velocity is taken each tick: the dragon's weight in the turn. */
+	private static final double FLY_RESPONSE = 0.12;
+	/** Slowing down, more of it: let go of, it checks itself in a block or two rather than coasting on. */
+	private static final double FLY_BRAKE = 0.25;
+
+	/** Ticks lived in this stage. */
+	private int grown;
+	/** Held at this stage by a golden dandelion. */
+	private boolean locked;
+	private int lockParticles;
+	/** Ridden and in the air. Only a stage that {@link Stage#flies() flies} ever sets it. */
+	private boolean flying;
+
+	public Hatchling(EntityType<? extends Hatchling> type, Level level) {
+		super(type, level);
+		// Born in lava: it walks it as a strider does, and fire is nothing to it.
+		this.setPathfindingMalus(PathType.LAVA, 0.0F);
+		this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 0.0F);
+		this.setPathfindingMalus(PathType.FIRE, 0.0F);
+		if (stage().flies()) this.moveControl = new FlyingMoveControl(this, 10, false);
+	}
+
+	public static AttributeSupplier.Builder createAttributes(Stage stage) {
+		AttributeSupplier.Builder attributes = Mob.createMobAttributes()
+			.add(Attributes.MAX_HEALTH, stage.health)
+			.add(Attributes.MOVEMENT_SPEED, stage.speed)
+			.add(Attributes.ATTACK_DAMAGE, stage.damage)
+			.add(Attributes.FOLLOW_RANGE, 24.0)
+			// A saddled one carries its rider up a block, as a horse does.
+			.add(Attributes.STEP_HEIGHT, stage.rideable() ? 1.0 : 0.6);
+		if (stage.flies()) attributes.add(Attributes.FLYING_SPEED, 0.6);
+		return attributes;
+	}
+
+	public Stage stage() {
+		return Hatchlings.stage(this.getType());
+	}
+
+	public boolean isLocked() {
+		return locked;
+	}
+
+	public int grown() {
+		return grown;
+	}
+
+	/** For tests and commands: how far into this stage it is. */
+	public void setGrown(int grown) {
+		this.grown = grown;
+	}
+
+	public boolean isFlying() {
+		return flying;
+	}
+
+	@Override
+	protected PathNavigation createNavigation(Level level) {
+		if (!stage().flies()) return super.createNavigation(level);
+		FlyingPathNavigation navigation = new FlyingPathNavigation(this, level);
+		navigation.setCanOpenDoors(false);
+		navigation.setCanFloat(true);
+		return navigation;
+	}
+
+	@Override
+	protected void registerGoals() {
+		Stage stage = stage();
+		this.goalSelector.addGoal(0, new FloatGoal(this));
+		this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this));
+		this.goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.2, true));
+		// Keeps a little further off as it grows, so a ravager-sized one is not underfoot.
+		float near = 2.0F + stage.width * 2.0F;
+		this.goalSelector.addGoal(4, new FollowOwnerGoal(this, 1.0, near + 6.0F, near));
+		this.goalSelector.addGoal(6, stage.flies()
+			? new WaterAvoidingRandomFlyingGoal(this, 1.0)
+			: new WaterAvoidingRandomStrollGoal(this, 1.0));
+		this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
+		this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+
+		this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
+		this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
+		this.targetSelector.addGoal(3, new HurtByTargetGoal(this).setAlertOthers());
+	}
+
+	// ---- Not an animal that breeds or eats: it is a dragon, and it is only ever this one.
+
+	@Override
+	public boolean isFood(ItemStack stack) {
+		return false;
+	}
+
+	@Override
+	public @Nullable AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
+		return null;
+	}
+
+	@Override
+	public boolean canFallInLove() {
+		return false;
+	}
+
+	@Override
+	public boolean canStandOnFluid(FluidState fluid) {
+		return fluid.is(FluidTags.LAVA);
+	}
+
+	@Override
+	public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
+		// The wings are for this. Its rider is spared with it, as a vehicle's passengers are.
+		return !stage().flies() && super.causeFallDamage(distance, multiplier, source);
+	}
+
+	// ---- Its voice is the ender dragon's, higher the smaller it is.
+
+	@Override
+	protected @Nullable SoundEvent getAmbientSound() {
+		return SoundEvents.ENDER_DRAGON_AMBIENT;
+	}
+
+	@Override
+	protected SoundEvent getHurtSound(DamageSource source) {
+		return SoundEvents.ENDER_DRAGON_HURT;
+	}
+
+	@Override
+	protected SoundEvent getDeathSound() {
+		return SoundEvents.ENDER_DRAGON_HURT;
+	}
+
+	@Override
+	public int getAmbientSoundInterval() {
+		return 240;
+	}
+
+	@Override
+	protected float getSoundVolume() {
+		return 0.2F + 0.15F * stage().ordinal();
+	}
+
+	@Override
+	public float getVoicePitch() {
+		return stage().pitch + (this.random.nextFloat() - 0.5F) * 0.2F;
+	}
+
+	// ---- Saddle
+
+	@Override
+	public boolean canUseSlot(EquipmentSlot slot) {
+		if (slot == EquipmentSlot.SADDLE) return stage().rideable() && this.isAlive();
+		return super.canUseSlot(slot);
+	}
+
+	// ---- Hands
+
+	@Override
+	public InteractionResult mobInteract(Player player, InteractionHand hand) {
+		ItemStack held = player.getItemInHand(hand);
+
+		if (AgeableMob.canUseGoldenDandelion(held, true, lockParticles, this)) {
+			if (this.level() instanceof ServerLevel) {
+				AgeableMob.setAgeLocked(this, () -> locked, player, held, mob -> {
+					locked = !locked;
+					lockParticles = LOCK_PARTICLE_TICKS;
+				});
+			}
+			return InteractionResult.SUCCESS;
+		}
+
+		if (!this.isTame() || !this.isOwnedBy(player)) return InteractionResult.PASS;
+		Stage stage = stage();
+
+		if (stage.rideable() && held.is(Items.SADDLE) && !this.isSaddled()) {
+			if (this.level() instanceof ServerLevel) {
+				this.setItemSlot(EquipmentSlot.SADDLE, held.consumeAndReturn(1, player));
+				this.setGuaranteedDrop(EquipmentSlot.SADDLE);
+				this.level().playSound(null, this, SoundEvents.HORSE_SADDLE.value(), SoundSource.NEUTRAL, 0.5F, 1.0F);
+			}
+			return InteractionResult.SUCCESS;
+		}
+
+		boolean mount = stage.rideable() && this.isSaddled() && !this.isVehicle() && !player.isSecondaryUseActive();
+		if (this.level() instanceof ServerLevel) {
+			if (mount) {
+				this.setOrderedToSit(false);
+				this.setInSittingPose(false);
+				player.startRiding(this);
+			} else {
+				this.setOrderedToSit(!this.isOrderedToSit());
+				this.setInSittingPose(this.isOrderedToSit());
+				this.jumping = false;
+				this.navigation.stop();
+				this.setTarget(null);
+			}
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	// ---- Growing
+
+	@Override
+	public void aiStep() {
+		super.aiStep();
+		if (!(this.level() instanceof ServerLevel level) || !this.isAlive()) return;
+
+		if (lockParticles > 0) lockParticles = AgeableMob.makeAgeLockedParticle(level, this, lockParticles, locked);
+		if (!this.isTame() && this.tickCount % 20 == 0) imprint(level);
+		if (locked) return;
+
+		if (grown < stage().growTicks) grown++;
+		else if (this.tickCount % ROOM_CHECK_EVERY == 0 && roomToGrow(level)) growUp(level);
+	}
+
+	/** A wild hatchling takes to the first player who comes near it, as a duckling does. */
+	private void imprint(ServerLevel level) {
+		Player near = level.getNearestPlayer(this, IMPRINT_RANGE);
+		if (near != null && !near.isSpectator()) {
+			this.tame(near);
+			level.broadcastEntityEvent(this, (byte) 7);
+		}
+	}
+
+	/** The next stage would not stand in a ceiling or a wall. The dragon itself flies through anything. */
+	private boolean roomToGrow(ServerLevel level) {
+		Stage next = stage().next();
+		if (next == null) return true;
+		AABB grown = Hatchlings.type(next).getDimensions().makeBoundingBox(this.position());
+		return level.noCollision(this, grown);
+	}
+
+	/** Into the next stage, or past the last into the ender dragon. */
+	public void growUp(ServerLevel level) {
+		Stage next = stage().next();
+		this.ejectPassengers();
+		if (next == null) {
+			becomeDragon(level);
+			return;
+		}
+		boolean tame = this.isTame();
+		var owner = this.getOwnerReference();
+		boolean sitting = this.isOrderedToSit();
+		if (!next.rideable() && this.isSaddled()) this.spawnAtLocation(level, this.getItemBySlot(EquipmentSlot.SADDLE).copy());
+		Hatchling older = this.convertTo(Hatchlings.type(next), ConversionParams.single(this, true, false), grownUp -> {
+			if (tame) {
+				grownUp.setTame(true, false);
+				grownUp.setOwnerReference(owner);
+			}
+			grownUp.setOrderedToSit(sitting);
+			grownUp.setInSittingPose(sitting);
+			grownUp.setHealth(grownUp.getMaxHealth());
+			if (grownUp.isSaddled()) grownUp.setGuaranteedDrop(EquipmentSlot.SADDLE);
+		});
+		if (older != null) {
+			level.playSound(null, older, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.NEUTRAL, older.getSoundVolume(), next.pitch);
+			level.broadcastEntityEvent(older, (byte) 7);
+		}
+	}
+
+	/** Grown: the ender dragon, every bit of it, owing nobody anything. */
+	private void becomeDragon(ServerLevel level) {
+		if (this.isSaddled()) this.spawnAtLocation(level, this.getItemBySlot(EquipmentSlot.SADDLE).copy());
+		this.setItemSlot(EquipmentSlot.SADDLE, ItemStack.EMPTY);
+		BlockPos home = this.blockPosition();
+		EnderDragon dragon = this.convertTo(EntityTypes.ENDER_DRAGON, ConversionParams.single(this, false, false), adult -> {
+			// It circles and perches over where it grew up, as it would over the End's portal.
+			adult.setFightOrigin(home);
+			adult.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+			adult.setPersistenceRequired();
+		});
+		if (dragon != null) {
+			level.playSound(null, dragon, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 5.0F, 1.0F);
+			Main.LOGGER.info("[{}] A hatchling grew into the ender dragon at {}", Main.MOD_ID, home.toShortString());
+		}
+	}
+
+	// ---- Riding
+
+	/** Its rider, when the rider is its owner and it is saddled: the only one it will carry. */
+	public @Nullable ServerPlayer rider() {
+		if (!stage().rideable() || !this.isSaddled()) return null;
+		return this.getFirstPassenger() instanceof ServerPlayer player && this.isOwnedBy(player) ? player : null;
+	}
+
+	@Override
+	protected void updateControlFlags() {
+		super.updateControlFlags();
+		if (rider() == null) return;
+		// Ridden, its own wants stand aside: the rider's keys steer it.
+		this.goalSelector.setControlFlag(Goal.Flag.MOVE, false);
+		this.goalSelector.setControlFlag(Goal.Flag.JUMP, false);
+		this.goalSelector.setControlFlag(Goal.Flag.LOOK, false);
+	}
+
+	@Override
+	public void travel(Vec3 input) {
+		ServerPlayer rider = this.level().isClientSide() ? null : rider();
+		if (rider == null) {
+			flying = false;
+			super.travel(input);
+			return;
+		}
+		this.navigation.stop();
+		this.setYRot(rider.getYRot());
+		this.yRotO = this.getYRot();
+		this.yBodyRot = this.getYRot();
+		this.yHeadRot = this.getYRot();
+		this.setXRot(rider.getXRot() * 0.5F);
+
+		Input keys = rider.getLastClientInput();
+		float forward = (keys.forward() ? 1F : 0F) - (keys.backward() ? 1F : 0F);
+		float strafe = (keys.left() ? 1F : 0F) - (keys.right() ? 1F : 0F);
+		if (stage().flies() && !flying && keys.jump()) takeOff();
+
+		if (flying) fly(rider, keys, forward, strafe);
+		else walk(keys, forward, strafe);
+	}
+
+	private void walk(Input keys, float forward, float strafe) {
+		if (keys.jump() && this.onGround()) this.jumpFromGround();
+		double speed = this.getAttributeValue(Attributes.MOVEMENT_SPEED) * (keys.sprint() ? SPRINT : 1.0);
+		this.setSpeed((float) speed);
+		// Backing up and sidling are slower than going forward, as for a horse.
+		super.travel(new Vec3(strafe * 0.5F, 0, forward < 0 ? forward * 0.4F : forward));
+	}
+
+	private void takeOff() {
+		flying = true;
+		Vec3 motion = this.getDeltaMovement();
+		this.setDeltaMovement(motion.x, 0.6, motion.z);
+		this.playSound(SoundEvents.ENDER_DRAGON_FLAP, 1.0F, stage().pitch);
+	}
+
+	/**
+	 * Flies where its rider looks: forward goes along the look, up included, so looking down and
+	 * holding forward is how it comes down. Jump climbs. Nothing held, it hangs where it is, beating
+	 * its wings.
+	 */
+	private void fly(ServerPlayer rider, Input keys, float forward, float strafe) {
+		double speed = FLY_SPEED * (keys.sprint() ? SPRINT : 1.0);
+		Vec3 look = rider.getLookAngle();
+		Vec3 right = new Vec3(-look.z, 0, look.x).normalize();
+		Vec3 want = look.scale(forward * speed).add(right.scale(-strafe * speed * 0.5));
+		if (keys.jump()) want = want.add(0, speed * 0.6, 0);
+		Vec3 motion = this.getDeltaMovement();
+		double response = want.lengthSqr() < motion.lengthSqr() ? FLY_BRAKE : FLY_RESPONSE;
+		this.setDeltaMovement(motion.add(want.subtract(motion).scale(response)));
+		this.move(MoverType.SELF, this.getDeltaMovement());
+		this.resetFallDistance();
+		if (this.tickCount % 20 == 0 && this.getDeltaMovement().lengthSqr() > 0.01) {
+			this.playSound(SoundEvents.ENDER_DRAGON_FLAP, 0.6F, stage().pitch);
+		}
+		// Down on the ground and not climbing: it has landed, and walks.
+		if (this.onGround() && !keys.jump() && this.getDeltaMovement().y <= 0) flying = false;
+	}
+
+	@Override
+	protected void removePassenger(net.minecraft.world.entity.Entity passenger) {
+		super.removePassenger(passenger);
+		flying = false;
+	}
+
+	// ---- Saved
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("grown", grown);
+		output.putBoolean("locked", locked);
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		grown = input.getIntOr("grown", 0);
+		locked = input.getBooleanOr("locked", false);
+	}
+}

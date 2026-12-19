@@ -1,0 +1,44 @@
+# Development
+
+## Building
+
+```
+./gradlew build
+```
+
+or, from anywhere in the suite, `mc-build baby-ender-dragon`. Compiles against Pandorical's working tree as a subproject.
+
+## Installing
+
+Server-side. Drop the jar in the server's `mods/` alongside Pandorical. Players need Pandorical, which draws the hatchlings.
+
+## How it works
+
+**The egg.** `FallingBlockMixin` injects at the head of `FallingBlock.tick`, which the game schedules for a dragon egg whenever it is placed and whenever a neighbour changes (it is checking whether to fall). For a dragon egg it calls `Incubation.consider`, which starts the egg warming if any of its six faces touches lava. `Incubation` is per-level `SavedData`: egg position to ticks warm. Every second it walks the eggs in entity-ticking chunks: an egg gone or out of lava is dropped; any other gains a second, puffs portal particles (more as it warms) and cracks at each quarter of `HATCH_TICKS`; one that reaches it is replaced with air and a tamed `BABY` hatchling, owned by the nearest player within 16 blocks.
+
+**The stages.** `Stage` is the ladder: hitbox, health, bite, speed, minutes in the stage, whether and how it carries a rider, and its voice's pitch. Each stage is its own entity type (`Hatchlings`), registered with Pandorical as an own-body entity: the client runs a generic mob and draws it from `pandorical/entity_models/<stage>.json`, with `animations/<stage>_{idle,moving,attack}.json`. `Hatchling.aiStep` counts ticks in the stage unless a golden dandelion has locked it (vanilla's `AgeableMob.setAgeLocked` helpers, as Baby Creepers uses them), and `growUp` converts it to the next stage's type, carrying owner, sitting and saddle; past `YOUNG_ADULT` it converts into a vanilla `EnderDragon` with its fight origin set where it stood. A stage waits for room before growing.
+
+**Riding.** The rider's client has no `Hatchling` class, only Pandorical's stand-in, so it cannot simulate the vehicle. `Hatchling` names no controlling passenger, which keeps the position the server's, and `travel` steers it from `ServerPlayer.getLastClientInput()` and the rider's rotation. `updateControlFlags` takes its movement goals off it while it is ridden. A flying stage leaves the ground on jump and moves along the rider's look with some inertia (`FLY_RESPONSE`); it lands when it touches ground without jump held. Ridden stages are tracked every tick (`updateInterval(1)`) so the rider sees it move smoothly.
+
+## The models
+
+`generate_models.py` writes every model and animation. Each model is the ender dragon's own cubes and UVs, from the game's `EnderDragonModel`, posed standing rather than flying and drawn with the vanilla dragon skin, which every client already has. Per stage it varies the head's size, the neck and tail's length in segments, the legs' length, the wings' size and pose (raised, folded or spread), and how fast the legs cycle. The legs are solved so both pairs of feet meet the ground, and one scale on the root part brings the back to the top of the stage's hitbox, where a rider sits.
+
+Change the script, not the JSON, and run it again:
+
+```
+python3 generate_models.py
+```
+
+`generate_icon.py` writes the icon from the vanilla dragon egg and lava textures.
+
+## Tests
+
+```
+mc-test --full baby-ender-dragon
+```
+
+- `EggsHatchInLava`: an egg beside lava warms and one on stone does not, lava poured in later counts, a warm egg hatches a baby owned by the player standing by, and an egg whose lava is taken away goes cold.
+- `HatchlingsGrow`: each stage grows into the next, keeping its owner and saddle, a golden dandelion holds and releases it, and the young adult becomes the ender dragon over the spot where it grew.
+- `HatchlingsCarryRiders`: an unsaddled adolescent sits rather than carrying its owner, a saddled one walks where its rider faces, and a young adult takes off on jump and hangs in the air when let go.
+- `HatchlingsAreDrawn`: every model reaches a client and builds, and every bone its animations move is one it has, which Pandorical would otherwise drop without a word. With `-Ppictures`, it leaves frames of all four stages in the run folder.

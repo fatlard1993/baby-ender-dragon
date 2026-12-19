@@ -1,0 +1,63 @@
+# Baby Ender Dragon
+
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/baby-ender-dragon"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Get it on ender index"></a>
+
+The dragon egg hatches. Set it in lava, wait, and raise the dragon: a pet, then a mount, then a flyer, and at last the ender dragon itself, unless you stop it.
+
+![A baby, a young, an adolescent and a young adult ender dragon standing in a row, smallest first: the two small ones with stubby raised wings, the adolescent with its wings folded, the young adult with its wings out](screenshots/hatchlings.jpg)
+
+Killing the dragon leaves you a trophy that does nothing but sit on a shelf and teleport when you touch it. This makes it what it looks like: an egg. Like a dried ghast in water, it needs the right place and some patience, and what comes out of it is yours to bring up.
+
+## What it does
+
+- **A dragon egg with lava against it warms.** Wisps of the End rise off it, thicker as it goes, and it cracks at each quarter. After twenty minutes it hatches a baby dragon in the lava, belonging to whoever is standing by.
+- **Take the egg out of the lava**, or the lava away from it, and it goes cold and starts again. It only warms while somebody is near enough for it to be loaded.
+- **A hatchling grows through four stages**, each the ender dragon's own shape and skin in miniature, and then into the ender dragon.
+- **A golden dandelion holds it at the stage it is**, as it holds a baby animal. A second one lets it grow again.
+- **From the adolescent on, it takes a saddle**, and the young adult flies.
+
+## Growing up
+
+| Stage | About the size of | Time in the stage | What it does |
+|---|---|---|---|
+| Baby | a chicken | 20 minutes | follows you, tiny wings flapping |
+| Young | a wolf | 20 minutes | follows you, bites what bites you |
+| Adolescent | a horse | 40 minutes | takes a saddle and a rider, on foot |
+| Young adult | a ravager | 60 minutes | takes a saddle, wings out, flies with its rider |
+| Adult | the ender dragon | | the ender dragon, owing nobody anything |
+
+Time only counts while the hatchling is loaded and not held by a dandelion. A hatchling whose time comes waits for room to grow.
+
+**The adult is the real thing.** It circles and perches over the place it grew up, as it would over the End's portal, breathes on you, charges you, and breaks blocks as it flies. It remembers nobody. If you want to keep your dragon, give it a golden dandelion before its time is up.
+
+## Raising one
+
+- A hatchling belongs to whoever was near when it hatched; with nobody about, it takes to the first player who comes close.
+- It follows its owner, and right-clicking it with an empty hand tells it to sit or stand.
+- It fights whatever hurts its owner, and whatever its owner attacks.
+- Born in lava, it cannot burn and walks on lava as a strider does.
+
+## Riding
+
+Put a saddle on an adolescent or a young adult, then right-click it to climb on. Only its owner can ride it. Sneak and right-click to tell a saddled one to sit instead.
+
+- **On foot**, it goes where you face while you hold forward, and jumps when you jump. Sprint to go faster.
+- **A young adult flies.** Jump to take off and to climb. In the air it goes where you look: look down and hold forward to come down. Let go of everything and it hangs in the air, beating its wings. Touch down without holding jump and it walks again. It takes no fall damage, and nor do you.
+
+## For server owners
+
+Server-side, with [Fabric API](https://modrinth.com/mod/fabric-api) and [Pandorical](https://github.com/fatlard1993/pandorical), which is required on the server and on every player's client: Pandorical is what draws a hatchling, from a model built out of the ender dragon's own parts and skin. A client without it does not see hatchlings at all.
+
+The egg is the vanilla block, and the adult the vanilla ender dragon, so neither needs anything on the client.
+
+The ride is steered by the server from the keys the rider holds, so it answers at the speed of the connection: crisp on a nearby server, a little behind on a distant one.
+
+**Removing this mod** removes every hatchling. An egg that was warming is a plain dragon egg again, and a grown dragon stays a dragon.
+
+### Development
+
+Building, the models and the tests are in [DEVELOPMENT.md](DEVELOPMENT.md).
+
+### License
+
+MIT, see [LICENSE](LICENSE).

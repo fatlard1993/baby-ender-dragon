@@ -1,0 +1,40 @@
+{
+	"schemaVersion": 1,
+	"id": "baby-ender-dragon-justfatlard",
+	"version": "${version}",
+	"name": "Baby Ender Dragon",
+	"description": "Hatch the dragon egg in lava and raise the dragon: a pet, then a mount, then a flyer, and at last the ender dragon itself",
+	"authors": [
+		"justfatlard"
+	],
+	"contact": {
+		"homepage": "https://github.com/fatlard1993/baby-ender-dragon",
+		"sources": "https://github.com/fatlard1993/baby-ender-dragon",
+		"issues": "https://github.com/fatlard1993/baby-ender-dragon/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/baby-ender-dragon-justfatlard/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"justfatlard.baby_ender_dragon.Main"
+		]
+	},
+	"mixins": [
+		"baby-ender-dragon-justfatlard.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=${loaderVersion}",
+		"minecraft": "${minecraftDependency}",
+		"java": ">=25",
+		"pandorical": ">=15.21.0",
+		"fabric-api": "${fabricApiVersion}"
+	},
+	"custom": {
+		"modmenu": {
+			"links": {
+				"modmenu.donate": "https://github.com/sponsors/fatlard1993"
+			}
+		}
+	}
+}

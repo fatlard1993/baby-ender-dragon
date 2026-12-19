@@ -1,0 +1,15 @@
+{
+	"group": "Creatures",
+	"overview": [
+		"The dragon egg hatches now: set it in lava and wait, and you have a baby ender dragon of your own. It grows from a pet into a mount into a flyer, and at last into the ender dragon itself, unless a golden dandelion keeps it as it is."
+	],
+	"versions": {
+		"0.1.0": [
+			"A dragon egg with lava against it warms, wisps of the End rising off it and cracking as it goes, and after twenty minutes hatches a baby ender dragon that belongs to whoever is standing by.",
+			"A hatchling grows through four stages, each the ender dragon's own shape and skin in miniature: a chick-sized baby, a wolf-sized young dragon, a horse-sized adolescent, and a ravager-sized young adult. Past that it becomes the ender dragon, every bit as dangerous as the one in the End.",
+			"A golden dandelion holds a hatchling at the stage it is, as it holds a baby animal; a second lets it grow again.",
+			"A hatchling follows its owner, sits when told, and fights what fights them. It is at home in lava and cannot burn.",
+			"Put a saddle on an adolescent to ride it. A saddled young adult flies: jump to take off and climb, and it goes where you look."
+		]
+	}
+}

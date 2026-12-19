@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "baby-ender-dragon-gametest",
+	"version": "1.0.0",
+	"name": "Baby Ender Dragon tests",
+	"description": "Loads the mod, warms dragon eggs in lava, and raises what hatches.",
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"justfatlard.baby_ender_dragon.gametest.SmokeTest",
+			"justfatlard.baby_ender_dragon.gametest.EggsHatchInLava",
+			"justfatlard.baby_ender_dragon.gametest.HatchlingsGrow",
+			"justfatlard.baby_ender_dragon.gametest.HatchlingsCarryRiders",
+			"justfatlard.baby_ender_dragon.gametest.HatchlingsAreDrawn"
+		]
+	},
+	"depends": {
+		"baby-ender-dragon-justfatlard": "*",
+		"fabric-client-gametest-api-v1": "*"
+	}
+}
