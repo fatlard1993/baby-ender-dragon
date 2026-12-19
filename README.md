@@ -15,6 +15,7 @@ Killing the dragon leaves you a trophy that does nothing but sit on a shelf and 
 - **A hatchling grows through four stages**, each the ender dragon's own shape and skin in miniature, and then into the ender dragon.
 - **A golden dandelion holds it at the stage it is**, as it holds a baby animal. A second one lets it grow again.
 - **From the adolescent on, it takes a saddle**, and the young adult flies.
+- **Every dragon leaves an egg.** Not only the first one killed in the End: each dragon after it sets an egg on the portal too, and a dragon dying anywhere else leaves one on the ground beneath it. A dragon you raised can give you the next one.
 
 ## Growing up
 
