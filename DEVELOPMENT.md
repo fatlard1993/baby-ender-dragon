@@ -42,6 +42,6 @@ mc-test --full baby-ender-dragon
 
 - `EggsHatchInLava`: an egg beside lava warms and one on stone does not, lava poured in later counts, a warm egg hatches a baby owned by the player standing by, and an egg whose lava is taken away goes cold.
 - `HatchlingsGrow`: each stage grows into the next, keeping its owner and saddle, a golden dandelion holds and releases it, and the young adult becomes the ender dragon over the spot where it grew.
-- `HatchlingsCarryRiders`: an unsaddled adolescent sits rather than carrying its owner, a saddled one walks where its rider faces, and a young adult takes off on jump and hangs in the air when let go.
+- `HatchlingsCarryRiders`: an unsaddled adolescent sits rather than carrying its owner, a saddled one walks where its rider faces, and a young adult takes off on jump and hangs in the air when let go. The keys are pressed on the test client, so the whole path from keyboard to server is used, and the client is checked to see itself carried.
 - `DragonsLeaveEggs`: a dragon dying outside the fight leaves an egg on the ground beneath it, and a fight's first and second kills each set one on the portal.
 - `HatchlingsAreDrawn`: every model reaches a client and builds, and every bone its animations move is one it has, which Pandorical would otherwise drop without a word. With `-Ppictures`, it leaves frames of all four stages in the run folder.
