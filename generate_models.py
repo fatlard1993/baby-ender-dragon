@@ -30,9 +30,9 @@ STAGES = {
     "young": dict(height=0.85, back=0.72, head=1.45, neck=3, tail=6, legs=0.8,
                   wing=0.45, wings="raised", pace=2.4),
     "adolescent": dict(height=1.6, back=1.0, head=1.15, neck=4, tail=8, legs=0.9,
-                       wing=0.6, wings="folded", pace=1.6),
+                       wing=0.6, wings="folded", pace=1.6, saddle=True),
     "young_adult": dict(height=2.2, back=0.9, head=1.0, neck=5, tail=10, legs=1.0,
-                        wing=0.75, wings="spread", pace=1.2),
+                        wing=0.75, wings="spread", pace=1.2, saddle=True),
 }
 
 TEXTURE = "minecraft:textures/entity/enderdragon/dragon.png"
@@ -193,11 +193,11 @@ def model(name, st):
                  wing(1, st["wing"], st["wings"]), wing(-1, st["wing"], st["wings"])]:
         children[n] = p
 
+    # The back's three plates; a stage that takes a saddle has none in the middle, where the seat is.
+    plates = [-26, 14] if st.get("saddle") else [-26, -6, 14]
     body = part((0, -body_height, 0), (0, 0, 0), [
         cube((0, 0), (-12, -12, -32), (24, 24, 64)),
-        cube((220, 53), (-1, -18, -26), (2, 6, 12)),
-        cube((220, 53), (-1, -18, -6), (2, 6, 12)),
-        cube((220, 53), (-1, -18, 14), (2, 6, 12)),
+        *[cube((220, 53), (-1, -18, z), (2, 6, 12)) for z in plates],
     ], children)
 
     back = body_height + 12

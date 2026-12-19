@@ -24,7 +24,7 @@ Server-side. Drop the jar in the server's `mods/` alongside Pandorical. Players 
 
 ## The models
 
-`generate_models.py` writes every model and animation. Each model is the ender dragon's own cubes and UVs, from the game's `EnderDragonModel`, posed standing rather than flying and drawn with the vanilla dragon skin, which every client already has. Per stage it varies the head's size, the neck and tail's length in segments, the legs' length, the wings' size and pose (raised, folded or spread), and how fast the legs cycle. The legs are solved so both pairs of feet meet the ground, and one scale on the root part brings the back to the top of the stage's hitbox, where a rider sits.
+`generate_models.py` writes every model and animation. Each model is the ender dragon's own cubes and UVs, from the game's `EnderDragonModel`, posed standing rather than flying and drawn with the vanilla dragon skin, which every client already has. Per stage it varies the head's size, the neck and tail's length in segments, the legs' length, the wings' size and pose (raised, folded or spread), and how fast the legs cycle. The two stages that take a saddle have no middle plate on the back, where the seat goes. The legs are solved so both pairs of feet meet the ground, and one scale on the root part brings the back to the top of the stage's hitbox, where a rider sits.
 
 Change the script, not the JSON, and run it again:
 
