@@ -4,6 +4,9 @@
 		"The dragon egg hatches now: set it in lava and wait, and you have a baby ender dragon of your own. It grows from a pet into a mount into a flyer, and at last into the ender dragon itself, unless a golden dandelion keeps it as it is."
 	],
 	"versions": {
+		"0.1.2": [
+			"A saddled hatchling wears its saddle."
+		],
 		"0.1.1": [
 			"A saddled hatchling has to be broken in, throwing its owner the first few rides as a wild horse does."
 		],
