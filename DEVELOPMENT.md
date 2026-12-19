@@ -34,6 +34,8 @@ python3 generate_models.py
 
 `generate_icon.py` writes the icon from the vanilla dragon egg and lava textures.
 
+`generate_saddle.py` writes `textures/entity/saddle.png`: a saddle painted where the body cube's faces sit on the dragon skin, in the vanilla saddle's leather colours. A saddled hatchling has it set as a Pandorical entity overlay (`Hatchling.showSaddle`), drawn over its own model with the same UVs; every stage has the same body cube, so one texture fits all. Overlays are forgotten when an entity unloads, so the hatchling sets it again from its first tick after loading.
+
 ## Tests
 
 ```

@@ -26,6 +26,8 @@ public final class Hatchlings {
 
 	/** The ender dragon's own skin, which every client has. */
 	public static final Identifier SKIN = Identifier.withDefaultNamespace("textures/entity/enderdragon/dragon.png");
+	/** Laid over the skin of a saddled hatchling, on the same body: from generate_saddle.py. */
+	public static final Identifier SADDLE = Identifier.fromNamespaceAndPath(Main.MOD_ID, "textures/entity/saddle.png");
 
 	private static final Map<Stage, EntityType<Hatchling>> TYPES = new EnumMap<>(Stage.class);
 	private static final Map<EntityType<?>, Stage> STAGES = new java.util.HashMap<>();

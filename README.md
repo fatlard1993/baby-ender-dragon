@@ -40,7 +40,7 @@ Time only counts while the hatchling is loaded and not held by a dandelion. A ha
 
 ## Riding
 
-Put a saddle on an adolescent or a young adult, then right-click it to climb on. Only its owner can ride it. Sneak and right-click to tell a saddled one to sit instead.
+Put a saddle on an adolescent or a young adult, and it wears it, then right-click it to climb on. Only its owner can ride it. Sneak and right-click to tell a saddled one to sit instead.
 
 - **It has to be broken in first.** Until then it won't take your steering: it tears about for a few seconds, turning and leaping, and throws you. Each time it throws you it gets more used to you, and it gives in within five rides, usually sooner. You'll see hearts when it does, and it stays broken in as it grows.
 

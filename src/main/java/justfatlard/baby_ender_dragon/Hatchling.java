@@ -1,5 +1,6 @@
 package justfatlard.baby_ender_dragon;
 
+import justfatlard.pandorical.api.PandoricalApi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -94,6 +95,8 @@ public class Hatchling extends TamableAnimal {
 	/** Ticks left of a wild ride, while an unbroken hatchling tries to shake its rider. */
 	private int bucking;
 	private int buckTurn;
+	/** Whether the players watching have been told to draw its saddle: they forget it when it unloads. */
+	private boolean saddleShown;
 
 	public Hatchling(EntityType<? extends Hatchling> type, Level level) {
 		super(type, level);
@@ -302,6 +305,7 @@ public class Hatchling extends TamableAnimal {
 		super.aiStep();
 		if (!(this.level() instanceof ServerLevel level) || !this.isAlive()) return;
 
+		showSaddle();
 		if (lockParticles > 0) lockParticles = AgeableMob.makeAgeLockedParticle(level, this, lockParticles, locked);
 		if (!this.isTame() && this.tickCount % 20 == 0) imprint(level);
 		if (locked) return;
@@ -377,6 +381,13 @@ public class Hatchling extends TamableAnimal {
 	}
 
 	// ---- Riding
+
+	private void showSaddle() {
+		if (this.isSaddled() == saddleShown) return;
+		saddleShown = this.isSaddled();
+		if (saddleShown) PandoricalApi.entityOverlays().set(this, Hatchlings.SADDLE);
+		else PandoricalApi.entityOverlays().clear(this);
+	}
 
 	/** Its rider, when the rider is its owner and it is saddled: the only one it will carry. */
 	public @Nullable ServerPlayer rider() {

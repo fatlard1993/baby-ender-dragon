@@ -21,6 +21,9 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 import static justfatlard.baby_ender_dragon.gametest.Kit.check;
@@ -30,7 +33,8 @@ import static justfatlard.baby_ender_dragon.gametest.Kit.check;
  * wings: posed at two points in a stride, each of those parts is turned differently. Pandorical drops
  * a bone its model lacks without a word, so a misnamed one would otherwise leave a limb still and pass
  * (the generator refuses to write one, and this is the check that it held). With -Ppictures, all four
- * stand in a row in the run folder, smallest first, for looking the models over.
+ * stand in a row in the run folder, smallest first, the two that can be ridden saddled, for looking
+ * the models and the saddle over.
  */
 public final class HatchlingsAreDrawn implements FabricClientGameTest {
 
@@ -60,6 +64,7 @@ public final class HatchlingsAreDrawn implements FabricClientGameTest {
 					hatchling.snapTo(hatchling.getX(), hatchling.getY(), hatchling.getZ(), 90F, 0F);
 					hatchling.setYHeadRot(90F);
 					hatchling.setYBodyRot(90F);
+					if (stage.rideable()) hatchling.setItemSlot(EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));
 					made[stage.ordinal()] = hatchling.getId();
 					x += 1.5 + stage.width * 2;
 				}
@@ -99,6 +104,10 @@ public final class HatchlingsAreDrawn implements FabricClientGameTest {
 				Pictures.look(server, middle.add(-9, 4, 6), middle.add(-2, 0, 0));
 				Pictures.settle(context, connection);
 				Pictures.frame(context, connection, "hatchlings-quarter");
+				Vec3 saddled = server.computeOnServer(s -> s.overworld().getEntity(ids[Stage.YOUNG_ADULT.ordinal()]).position());
+				Pictures.look(server, saddled.add(-3, 4.5, 3.5), saddled.add(0, 1.5, 0));
+				Pictures.settle(context, connection);
+				Pictures.frame(context, connection, "hatchlings-saddle");
 			}
 		}
 		context.waitTicks(10);
