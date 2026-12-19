@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
 import static justfatlard.baby_ender_dragon.gametest.Kit.check;
 
 /**
- * An unsaddled adolescent sits when its owner reaches for it; a saddled one takes them up and walks
+ * An unsaddled adolescent sits when its owner reaches for it; a saddled one, broken in, takes them up and walks
  * where they face while forward is held. A young adult carries them into the air on jump, and hangs
  * there when nothing is held. The keys are pressed on the rider's own game, so what steers is what
  * its client sends, and its client is checked to see itself carried along.
@@ -34,6 +34,7 @@ public final class HatchlingsCarryRiders implements FabricClientGameTest {
 				BlockPos at = Kit.floor(session, level, 6, 9);
 				Hatchling mount = Kit.spawn(level, Stage.ADOLESCENT, at, 0, 0);
 				mount.tame(player);
+				mount.breakIn();
 
 				check(mount.mobInteract(player, InteractionHand.MAIN_HAND).consumesAction(), "its owner's hand was refused");
 				check(mount.isOrderedToSit() && !player.isPassenger(), "an unsaddled adolescent took a rider rather than sitting");
@@ -68,6 +69,7 @@ public final class HatchlingsCarryRiders implements FabricClientGameTest {
 				player.stopRiding();
 				Hatchling flyer = Kit.spawn(server.overworld(), Stage.YOUNG_ADULT, mount.blockPosition(), 0, 3);
 				flyer.tame(player);
+				flyer.breakIn();
 				flyer.setItemSlot(EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));
 				mount.discard();
 				check(flyer.mobInteract(player, InteractionHand.MAIN_HAND).consumesAction(), "its owner's hand was refused");

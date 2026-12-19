@@ -87,6 +87,13 @@ public class Hatchling extends TamableAnimal {
 	private int lockParticles;
 	/** Ridden and in the air. Only a stage that {@link Stage#flies() flies} ever sets it. */
 	private boolean flying;
+	/** Broken in to the saddle: it carries its owner where they steer rather than throwing them. */
+	private boolean broken;
+	/** How used to a rider it has grown, out of 100: the chance a wild ride ends with it broken in. */
+	private int temper;
+	/** Ticks left of a wild ride, while an unbroken hatchling tries to shake its rider. */
+	private int bucking;
+	private int buckTurn;
 
 	public Hatchling(EntityType<? extends Hatchling> type, Level level) {
 		super(type, level);
@@ -124,6 +131,22 @@ public class Hatchling extends TamableAnimal {
 	/** For tests and commands: how far into this stage it is. */
 	public void setGrown(int grown) {
 		this.grown = grown;
+	}
+
+	public boolean isBroken() {
+		return broken;
+	}
+
+	public int temper() {
+		return temper;
+	}
+
+	public boolean isBucking() {
+		return bucking > 0;
+	}
+
+	public void breakIn() {
+		broken = true;
 	}
 
 	public boolean isFlying() {
@@ -260,7 +283,7 @@ public class Hatchling extends TamableAnimal {
 			if (mount) {
 				this.setOrderedToSit(false);
 				this.setInSittingPose(false);
-				player.startRiding(this);
+				if (player.startRiding(this) && !broken) startBucking();
 			} else {
 				this.setOrderedToSit(!this.isOrderedToSit());
 				this.setInSittingPose(this.isOrderedToSit());
@@ -315,6 +338,8 @@ public class Hatchling extends TamableAnimal {
 		boolean tame = this.isTame();
 		var owner = this.getOwnerReference();
 		boolean sitting = this.isOrderedToSit();
+		boolean wasBroken = broken;
+		int wasTemper = temper;
 		if (!next.rideable() && this.isSaddled()) this.spawnAtLocation(level, this.getItemBySlot(EquipmentSlot.SADDLE).copy());
 		Hatchling older = this.convertTo(Hatchlings.type(next), ConversionParams.single(this, true, false), grownUp -> {
 			if (tame) {
@@ -324,6 +349,8 @@ public class Hatchling extends TamableAnimal {
 			grownUp.setOrderedToSit(sitting);
 			grownUp.setInSittingPose(sitting);
 			grownUp.setHealth(grownUp.getMaxHealth());
+			grownUp.broken = wasBroken;
+			grownUp.temper = wasTemper;
 			if (grownUp.isSaddled()) grownUp.setGuaranteedDrop(EquipmentSlot.SADDLE);
 		});
 		if (older != null) {
@@ -382,6 +409,11 @@ public class Hatchling extends TamableAnimal {
 		this.yHeadRot = this.getYRot();
 		this.setXRot(rider.getXRot() * 0.5F);
 
+		if (bucking > 0) {
+			buck(rider);
+			return;
+		}
+
 		Input keys = rider.getLastClientInput();
 		float forward = (keys.forward() ? 1F : 0F) - (keys.backward() ? 1F : 0F);
 		float strafe = (keys.left() ? 1F : 0F) - (keys.right() ? 1F : 0F);
@@ -389,6 +421,51 @@ public class Hatchling extends TamableAnimal {
 
 		if (flying) fly(rider, keys, forward, strafe);
 		else walk(keys, forward, strafe);
+	}
+
+	// ---- Breaking in
+
+	private static final int BUCK_TICKS = 40;
+	private static final int TEMPER_PER_THROW = 25;
+
+	private void startBucking() {
+		bucking = BUCK_TICKS + this.random.nextInt(BUCK_TICKS);
+		buckTurn = 0;
+		this.playSound(SoundEvents.ENDER_DRAGON_GROWL, this.getSoundVolume(), stage().pitch);
+	}
+
+	/**
+	 * Unbroken, it ignores the rider's keys and tears about, turning and leaping, as a wild horse does.
+	 * When the ride runs out it either accepts the rider, more likely the more often it has thrown
+	 * them, or throws them again.
+	 */
+	private void buck(ServerPlayer rider) {
+		if (--buckTurn <= 0) {
+			buckTurn = 6 + this.random.nextInt(10);
+			this.setYRot(this.getYRot() + (this.random.nextFloat() - 0.5F) * 180F);
+			if (this.random.nextInt(3) == 0) this.playSound(SoundEvents.ENDER_DRAGON_HURT, this.getSoundVolume(), stage().pitch);
+		}
+		this.yRotO = this.getYRot();
+		this.yBodyRot = this.getYRot();
+		this.yHeadRot = this.getYRot();
+		if (this.onGround() && this.random.nextInt(6) == 0) this.jumpFromGround();
+		this.setSpeed((float) this.getAttributeValue(Attributes.MOVEMENT_SPEED));
+		super.travel(new Vec3(0, 0, 1));
+
+		if (--bucking > 0 || !(this.level() instanceof ServerLevel level)) return;
+		if (this.random.nextInt(100) < temper) {
+			broken = true;
+			level.broadcastEntityEvent(this, (byte) 7);
+			this.playSound(SoundEvents.ENDER_DRAGON_AMBIENT, this.getSoundVolume(), stage().pitch);
+			return;
+		}
+		temper = Math.min(100, temper + TEMPER_PER_THROW);
+		rider.stopRiding();
+		Vec3 away = this.getLookAngle().scale(-0.6);
+		rider.push(away.x, 0.6, away.z);
+		rider.needsSync = true;
+		level.broadcastEntityEvent(this, (byte) 6);
+		this.playSound(SoundEvents.ENDER_DRAGON_GROWL, this.getSoundVolume(), stage().pitch);
 	}
 
 	private void walk(Input keys, float forward, float strafe) {
@@ -433,6 +510,7 @@ public class Hatchling extends TamableAnimal {
 	protected void removePassenger(net.minecraft.world.entity.Entity passenger) {
 		super.removePassenger(passenger);
 		flying = false;
+		bucking = 0;
 	}
 
 	// ---- Saved
@@ -442,6 +520,8 @@ public class Hatchling extends TamableAnimal {
 		super.addAdditionalSaveData(output);
 		output.putInt("grown", grown);
 		output.putBoolean("locked", locked);
+		output.putBoolean("broken", broken);
+		output.putInt("temper", temper);
 	}
 
 	@Override
@@ -449,5 +529,7 @@ public class Hatchling extends TamableAnimal {
 		super.readAdditionalSaveData(input);
 		grown = input.getIntOr("grown", 0);
 		locked = input.getBooleanOr("locked", false);
+		broken = input.getBooleanOr("broken", false);
+		temper = input.getIntOr("temper", 0);
 	}
 }
