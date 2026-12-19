@@ -307,11 +307,14 @@ public class Hatchling extends TamableAnimal {
 
 		showSaddle();
 		if (lockParticles > 0) lockParticles = AgeableMob.makeAgeLockedParticle(level, this, lockParticles, locked);
-		if (!this.isTame() && this.tickCount % 20 == 0) imprint(level);
+		// Ridden, it neither takes to anybody nor grows: growing up would throw the rider off. Only
+		// something like Follow Me rides one untamed, and its rider is not adopting it.
+		if (!this.isTame() && !this.isVehicle() && this.tickCount % 20 == 0) imprint(level);
 		if (locked) return;
 
+		// Its time still counts while ridden, and it grows once the rider is off.
 		if (grown < stage().growTicks) grown++;
-		else if (this.tickCount % ROOM_CHECK_EVERY == 0 && roomToGrow(level)) growUp(level);
+		else if (!this.isVehicle() && this.tickCount % ROOM_CHECK_EVERY == 0 && roomToGrow(level)) growUp(level);
 	}
 
 	/** A wild hatchling takes to the first player who comes near it, as a duckling does. */

@@ -11,7 +11,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.item.ItemStack;
@@ -24,7 +27,8 @@ import static justfatlard.baby_ender_dragon.gametest.Kit.check;
 /**
  * A hatchling whose time comes grows into the next stage, still its owner's, at full health. A golden
  * dandelion holds it where it is and a second lets it go. A saddle goes with it from adolescent to
- * young adult, and the young adult grows into the ender dragon, which circles where it grew up. The
+ * young adult, and the young adult grows into the ender dragon, which circles where it grew up. A
+ * ridden one neither grows nor takes to anybody until its rider is off. The
  * stages' minutes are skipped by setting each hatchling two seconds short of them.
  */
 public final class HatchlingsGrow implements FabricClientGameTest {
@@ -32,6 +36,7 @@ public final class HatchlingsGrow implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		Smoke.run(context, Kit.MOD_ID, session -> {
+			Entity[] riding = new Entity[2];
 			Kit.prepare(session);
 			BlockPos[] spots = Kit.ask(session, server -> {
 				ServerLevel level = server.overworld();
@@ -61,6 +66,17 @@ public final class HatchlingsGrow implements FabricClientGameTest {
 				player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
 				almost(saddled);
 
+				// Wild and ridden, as Follow Me rides one: it neither takes to the player nor grows.
+				Hatchling ridden = Kit.spawn(level, Stage.BABY, at.offset(0, 0, 5), 0, 0);
+				almost(ridden);
+				Chicken rider = EntityTypes.CHICKEN.create(level, EntitySpawnReason.COMMAND);
+				rider.snapTo(ridden.position());
+				rider.setNoAi(true);
+				level.addFreshEntity(rider);
+				check(rider.startRiding(ridden, true, false), "the chicken could not get on the hatchling");
+				riding[0] = ridden;
+				riding[1] = rider;
+
 				return new BlockPos[] {babyAt, heldAt, saddledAt, lastAt};
 			});
 			session.waitTicks(80);
@@ -75,6 +91,12 @@ public final class HatchlingsGrow implements FabricClientGameTest {
 
 				Hatchling held = only(level, spots[1]);
 				check(held.stage() == Stage.YOUNG, "a dandelion-held hatchling grew into a " + held.stage());
+
+				Hatchling ridden = (Hatchling) riding[0];
+				check(!ridden.isRemoved() && ridden.stage() == Stage.BABY, "a ridden hatchling grew up");
+				check(!ridden.isTame(), "a ridden wild hatchling took to the player");
+				check(riding[1].getVehicle() == ridden, "the ridden hatchling's rider is off");
+				riding[1].discard();
 
 				Hatchling saddled = only(level, spots[2]);
 				check(saddled.stage() == Stage.YOUNG_ADULT, "a saddled adolescent grew into a " + saddled.stage());
@@ -103,6 +125,9 @@ public final class HatchlingsGrow implements FabricClientGameTest {
 			Kit.ask(session, server -> {
 				Hatchling released = only(server.overworld(), spots[1]);
 				check(released.stage() == Stage.ADOLESCENT, "a hatchling let go did not grow: it is a " + released.stage());
+
+				// Its time kept counting: with the rider off, it grows.
+				check(riding[0].isRemoved(), "a hatchling whose rider got off did not grow up");
 				return null;
 			});
 		});
