@@ -47,6 +47,10 @@ Put a saddle on an adolescent or a young adult, and it wears it, then right-clic
 - **On foot**, it goes where you face while you hold forward, and jumps when you jump. Sprint to go faster.
 - **A young adult flies.** Jump to take off and to climb. In the air it goes where you look: look down and hold forward to come down. Let go of everything and it hangs in the air, beating its wings. Touch down without holding jump and it walks again. It takes no fall damage, and nor do you.
 
+### With Follow Me
+
+With [Follow Me](https://github.com/fatlard1993/follow-me) installed, a player riding along behind somebody in the End rides an adolescent dragon, or a young adult when the ride takes to the air, and `/follow as dragon` has them ride as a baby dragon instead. Only a game with Pandorical draws the dragons, so a player without it sees nothing where one rides.
+
 ## For server owners
 
 Server-side, with [Fabric API](https://modrinth.com/mod/fabric-api) and [Pandorical](https://github.com/fatlard1993/pandorical), which is required on the server and on every player's client: Pandorical is what draws a hatchling, from a model built out of the ender dragon's own parts and skin. A client without it does not see hatchlings at all.
