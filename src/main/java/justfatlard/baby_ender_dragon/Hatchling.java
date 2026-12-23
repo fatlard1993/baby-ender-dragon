@@ -2,6 +2,7 @@ package justfatlard.baby_ender_dragon;
 
 import justfatlard.pandorical.api.PandoricalApi;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -14,7 +15,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.ConversionParams;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
@@ -36,8 +36,6 @@ import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
-import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -60,6 +58,8 @@ import org.jspecify.annotations.Nullable;
  * animal; a second one lets it grow again. Past the last stage it is the ender dragon, and owns
  * nobody.
  *
+ * <p>One of another {@link Breed} is the same in all of this but its skin and what it is at the end.
+ *
  * <p><b>Riding.</b> From the adolescent on it takes a saddle. Its rider's game has no class for it
  * (Pandorical draws it from a model), so nothing on the rider's side can move it: the server steers
  * it from the keys the rider holds, which every client sends, and from where the rider looks. That
@@ -81,6 +81,10 @@ public class Hatchling extends TamableAnimal {
 	/** Slowing down, more of it: let go of, it checks itself in a block or two rather than coasting on. */
 	private static final double FLY_BRAKE = 0.25;
 
+	/** Which dragon it is. Kept as an id, so one whose mod is away for a while is still itself when it is back. */
+	private Identifier breed = Breed.ENDER.id();
+	/** Whether the players watching have been told its skin: they forget it when it unloads. */
+	private boolean skinShown;
 	/** Ticks lived in this stage. */
 	private int grown;
 	/** Held at this stage by a golden dandelion. */
@@ -121,6 +125,14 @@ public class Hatchling extends TamableAnimal {
 
 	public Stage stage() {
 		return Hatchlings.stage(this.getType());
+	}
+
+	public Identifier breed() {
+		return breed;
+	}
+
+	void setBreed(Identifier breed) {
+		this.breed = breed;
 	}
 
 	public boolean isLocked() {
@@ -305,6 +317,7 @@ public class Hatchling extends TamableAnimal {
 		super.aiStep();
 		if (!(this.level() instanceof ServerLevel level) || !this.isAlive()) return;
 
+		showSkin();
 		showSaddle();
 		if (lockParticles > 0) lockParticles = AgeableMob.makeAgeLockedParticle(level, this, lockParticles, locked);
 		// Ridden, it neither takes to anybody nor grows: growing up would throw the rider off. Only
@@ -329,7 +342,8 @@ public class Hatchling extends TamableAnimal {
 	/** The next stage would not stand in a ceiling or a wall. The dragon itself flies through anything. */
 	private boolean roomToGrow(ServerLevel level) {
 		Stage next = stage().next();
-		if (next == null) return true;
+		// Its mod is not installed: there is no dragon for it to be, so it waits rather than become another.
+		if (next == null) return Breed.byId(breed) != null;
 		AABB grown = Hatchlings.type(next).getDimensions().makeBoundingBox(this.position());
 		return level.noCollision(this, grown);
 	}
@@ -339,7 +353,8 @@ public class Hatchling extends TamableAnimal {
 		Stage next = stage().next();
 		this.ejectPassengers();
 		if (next == null) {
-			becomeDragon(level);
+			Breed<?> grown = Breed.byId(breed);
+			if (grown != null) becomeDragon(level, grown);
 			return;
 		}
 		boolean tame = this.isTame();
@@ -356,6 +371,7 @@ public class Hatchling extends TamableAnimal {
 			grownUp.setOrderedToSit(sitting);
 			grownUp.setInSittingPose(sitting);
 			grownUp.setHealth(grownUp.getMaxHealth());
+			grownUp.breed = this.breed;
 			grownUp.broken = wasBroken;
 			grownUp.temper = wasTemper;
 			if (grownUp.isSaddled()) grownUp.setGuaranteedDrop(EquipmentSlot.SADDLE);
@@ -366,24 +382,30 @@ public class Hatchling extends TamableAnimal {
 		}
 	}
 
-	/** Grown: the ender dragon, every bit of it, owing nobody anything. */
-	private void becomeDragon(ServerLevel level) {
+	/** Grown: the wild dragon of its breed, every bit of it, owing nobody anything. */
+	private <T extends Mob> void becomeDragon(ServerLevel level, Breed<T> breed) {
 		if (this.isSaddled()) this.spawnAtLocation(level, this.getItemBySlot(EquipmentSlot.SADDLE).copy());
 		this.setItemSlot(EquipmentSlot.SADDLE, ItemStack.EMPTY);
 		BlockPos home = this.blockPosition();
-		EnderDragon dragon = this.convertTo(EntityTypes.ENDER_DRAGON, ConversionParams.single(this, false, false), adult -> {
-			// It circles and perches over where it grew up, as it would over the End's portal.
-			adult.setFightOrigin(home);
-			adult.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+		T dragon = this.convertTo(breed.adult(), ConversionParams.single(this, false, false), adult -> {
+			breed.settle().accept(adult, home);
 			adult.setPersistenceRequired();
 		});
 		if (dragon != null) {
 			level.playSound(null, dragon, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 5.0F, 1.0F);
-			Main.LOGGER.info("[{}] A hatchling grew into the ender dragon at {}", Main.MOD_ID, home.toShortString());
+			Main.LOGGER.info("[{}] A hatchling grew into {} at {}", Main.MOD_ID, breed.id(), home.toShortString());
 		}
 	}
 
 	// ---- Riding
+
+	private void showSkin() {
+		if (skinShown) return;
+		skinShown = true;
+		Breed<?> known = Breed.byId(breed);
+		if (known == null || known == Breed.ENDER) return;
+		PandoricalApi.entityModels().set(this, Hatchlings.OWN_SHAPE, known.skin(), 1.0F);
+	}
 
 	private void showSaddle() {
 		if (this.isSaddled() == saddleShown) return;
@@ -532,6 +554,7 @@ public class Hatchling extends TamableAnimal {
 	@Override
 	protected void addAdditionalSaveData(ValueOutput output) {
 		super.addAdditionalSaveData(output);
+		if (!breed.equals(Breed.ENDER.id())) output.putString("breed", breed.toString());
 		output.putInt("grown", grown);
 		output.putBoolean("locked", locked);
 		output.putBoolean("broken", broken);
@@ -541,6 +564,8 @@ public class Hatchling extends TamableAnimal {
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
+		Identifier saved = Identifier.tryParse(input.getStringOr("breed", ""));
+		breed = saved == null || saved.getPath().isEmpty() ? Breed.ENDER.id() : saved;
 		grown = input.getIntOr("grown", 0);
 		locked = input.getBooleanOr("locked", false);
 		broken = input.getBooleanOr("broken", false);

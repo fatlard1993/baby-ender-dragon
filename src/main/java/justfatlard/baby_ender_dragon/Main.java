@@ -17,6 +17,7 @@ public class Main implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		Hatchlings.register();
+		Breed.register();
 		// The models and animations, shipped to Pandorical clients with the names.
 		PandoricalApi.content().registerModAssets(MOD_ID);
 		ServerTickEvents.END_LEVEL_TICK.register(level -> Incubation.of(level).tick(level));

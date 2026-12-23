@@ -47,6 +47,10 @@ Put a saddle on an adolescent or a young adult, and it wears it, then right-clic
 - **On foot**, it goes where you face while you hold forward, and jumps when you jump. Sprint to go faster.
 - **A young adult flies.** Jump to take off and to climb. In the air it goes where you look: look down and hold forward to come down. Let go of everything and it hangs in the air, beating its wings. Touch down without holding jump and it walks again. It takes no fall damage, and nor do you.
 
+### With Wild Dragons
+
+With [Wild Dragons](https://github.com/fatlard1993/wild-dragons) installed, the eggs its gilded, chorus and pale dragons leave hatch in lava too. Everything on this page goes for them as it does for the ender dragon, but that each wears its own dragon's colours through every stage, and grows at last into that dragon, wild and owing nobody anything.
+
 ### With Follow Me
 
 With [Follow Me](https://github.com/fatlard1993/follow-me) installed, a player riding along behind somebody in the End rides an adolescent dragon, or a young adult when the ride takes to the air, and `/follow as dragon` has them ride as a baby dragon instead. Only a game with Pandorical draws the dragons, so a player without it sees nothing where one rides.
@@ -60,6 +64,8 @@ The egg is the vanilla block, and the adult the vanilla ender dragon, so neither
 The ride is steered by the server from the keys the rider holds, so it answers at the speed of the connection: crisp on a nearby server, a little behind on a distant one.
 
 **Removing this mod** removes every hatchling. An egg that was warming is a plain dragon egg again, and a grown dragon stays a dragon.
+
+**Removing a mod whose dragons it raises** leaves their hatchlings as they are, in the ender dragon's colours. They grow no further than a young adult until that mod is back, and then they are their own kind again.
 
 ### Development
 

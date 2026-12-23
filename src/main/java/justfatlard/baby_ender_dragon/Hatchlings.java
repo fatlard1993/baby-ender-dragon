@@ -26,6 +26,8 @@ public final class Hatchlings {
 
 	/** The ender dragon's own skin, which every client has. */
 	public static final Identifier SKIN = Identifier.withDefaultNamespace("textures/entity/enderdragon/dragon.png");
+	/** A model that changes nothing, to hang one hatchling's own skin on: the skin a type is registered with is every one's. */
+	static final Identifier OWN_SHAPE = Identifier.fromNamespaceAndPath(Main.MOD_ID, "own_shape");
 	/** Laid over the skin of a saddled hatchling, on the same body: from generate_saddle.py. */
 	public static final Identifier SADDLE = Identifier.fromNamespaceAndPath(Main.MOD_ID, "textures/entity/saddle.png");
 

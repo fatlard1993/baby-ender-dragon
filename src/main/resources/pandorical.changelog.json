@@ -4,6 +4,9 @@
 		"The dragon egg hatches now: set it in lava and wait, and you have a baby ender dragon of your own. It grows from a pet into a mount into a flyer, and at last into the ender dragon itself, unless a golden dandelion keeps it as it is."
 	],
 	"versions": {
+		"0.2.0": [
+			"Another mod's dragon eggs hatch in lava too, and grow up in their own dragon's colours into that dragon: Wild Dragons' gilded, chorus and pale eggs do."
+		],
 		"0.1.4": [
 			"A ridden hatchling neither grows nor takes to anybody until its rider is off, so a ride never ends in it growing out from under them; its time still counts, and it grows once they are off."
 		],

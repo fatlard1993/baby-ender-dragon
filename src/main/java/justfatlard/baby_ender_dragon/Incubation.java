@@ -35,7 +35,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
  * as it warms, and it cracks at each quarter. Take it out of the lava, or the lava away from it, and it
  * goes cold and starts again.
  *
- * <p>The egg is the vanilla block, untouched; an egg is noticed when the game ticks it as a falling
+ * <p>The vanilla egg is untouched, and another {@link Breed}'s is its own mod's block; an egg is noticed when the game ticks it as a falling
  * block, which it does whenever it is placed and whenever anything beside it changes, lava flowing in
  * included. Saved per level, because twenty minutes outlasts many a session.
  */
@@ -112,7 +112,8 @@ public final class Incubation extends SavedData {
 			BlockPos pos = BlockPos.of(egg.getLongKey());
 			if (!level.isPositionEntityTicking(pos)) continue;
 			BlockState state = level.getBlockState(pos);
-			if (!state.is(Blocks.DRAGON_EGG) || !inLava(level, pos)) {
+			Breed<?> breed = Breed.ofEgg(state);
+			if (breed == null || !inLava(level, pos)) {
 				eggs.remove();
 				setDirty();
 				continue;
@@ -122,7 +123,7 @@ public final class Incubation extends SavedData {
 			if (warmth >= HATCH_TICKS) {
 				eggs.remove();
 				setDirty();
-				hatch(level, pos, state);
+				hatch(level, pos, state, breed);
 				continue;
 			}
 			egg.setValue(warmth);
@@ -148,13 +149,14 @@ public final class Incubation extends SavedData {
 	}
 
 	/** The shell breaks, and a baby dragon stands in the lava where it was. */
-	private static void hatch(ServerLevel level, BlockPos pos, BlockState egg) {
+	private static void hatch(ServerLevel level, BlockPos pos, BlockState egg, Breed<?> breed) {
 		level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(egg));
 		level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 		level.playSound(null, pos, SoundEvents.SNIFFER_EGG_HATCH, SoundSource.BLOCKS, 1.0F, 0.8F);
 
 		Hatchling baby = Hatchlings.type(Stage.BABY).create(level, EntitySpawnReason.TRIGGERED);
 		if (baby == null) return;
+		baby.setBreed(breed.id());
 		baby.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360F, 0F);
 		baby.setPersistenceRequired();
 		Player near = level.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, OWNER_RANGE, false);

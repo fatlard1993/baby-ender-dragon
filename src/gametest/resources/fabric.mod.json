@@ -14,7 +14,11 @@
 			"justfatlard.baby_ender_dragon.gametest.HatchlingsCarryRiders",
 			"justfatlard.baby_ender_dragon.gametest.HatchlingsBuck",
 			"justfatlard.baby_ender_dragon.gametest.DragonsLeaveEggs",
+			"justfatlard.baby_ender_dragon.gametest.BreedsStayTheirOwn",
 			"justfatlard.baby_ender_dragon.gametest.HatchlingsAreDrawn"
+		],
+		"baby-ender-dragon": [
+			"justfatlard.baby_ender_dragon.gametest.GravelDragons"
 		]
 	},
 	"depends": {
