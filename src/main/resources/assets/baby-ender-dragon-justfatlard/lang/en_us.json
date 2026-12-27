@@ -1,4 +1,9 @@
 {
+	"baby-ender-dragon-justfatlard.egg.warming": "The egg is warming: about %s minutes until it hatches",
+	"baby-ender-dragon-justfatlard.egg.left": "The egg is warming: minutes left: %s",
+	"baby-ender-dragon-justfatlard.egg.cracks": "The egg cracks a little more: minutes left: %s",
+	"baby-ender-dragon-justfatlard.egg.cold": "The egg has gone cold: it needs lava against it",
+	"baby-ender-dragon-justfatlard.egg.hatched": "The egg has hatched!",
 	"entity.baby-ender-dragon-justfatlard.baby": "Baby Ender Dragon",
 	"entity.baby-ender-dragon-justfatlard.young": "Young Ender Dragon",
 	"entity.baby-ender-dragon-justfatlard.adolescent": "Adolescent Ender Dragon",

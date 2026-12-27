@@ -16,6 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class DragonEggMixin {
 	@Inject(method = "teleport", at = @At("HEAD"), cancellable = true)
 	private void babyEnderDragon$settled(BlockState state, Level level, BlockPos pos, CallbackInfo ci) {
-		if (level instanceof ServerLevel server && Incubation.inLava(server, pos)) ci.cancel();
+		if (level instanceof ServerLevel server && Incubation.inLava(server, pos)) {
+			ci.cancel();
+			Incubation.of(server).tellHowWarm(server, pos);
+		}
 	}
 }

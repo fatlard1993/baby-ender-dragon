@@ -10,7 +10,7 @@ Killing the dragon leaves you a trophy that does nothing but sit on a shelf and 
 
 ## What it does
 
-- **A dragon egg with lava against it warms.** Wisps of the End rise off it, thicker as it goes, and it cracks at each quarter. After twenty minutes it hatches a baby dragon in the lava, belonging to whoever is standing by.
+- **A dragon egg with lava against it warms.** Wisps of the End rise off it, thicker as it goes, and it cracks at each quarter. Above the hotbar you're told when it starts, how long is left at each crack, and if it goes cold; touch it to be told again. With [Block Tip](https://github.com/fatlard1993/block-tip), looking at it shows the minutes left and a bar filling. After twenty minutes it hatches a baby dragon in the lava, belonging to whoever is standing by.
 - **An egg in lava stays put when you touch it**, where any other jumps away.
 - **Take the lava away from the egg** and it goes cold and starts again. It only warms while somebody is near enough for it to be loaded.
 - **A hatchling grows through four stages**, each the ender dragon's own shape and skin in miniature, and then into the ender dragon.

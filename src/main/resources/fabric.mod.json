@@ -30,6 +30,9 @@
 		"pandorical": ">=15.21.0",
 		"fabric-api": "${fabricApiVersion}"
 	},
+	"suggests": {
+		"block-tip": "*"
+	},
 	"custom": {
 		"modmenu": {
 			"links": {
