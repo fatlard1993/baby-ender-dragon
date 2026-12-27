@@ -4,6 +4,7 @@
 	"package": "justfatlard.baby_ender_dragon.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
+		"DragonEggMixin",
 		"EnderDragonFightMixin",
 		"EnderDragonMixin",
 		"FallingBlockMixin"
