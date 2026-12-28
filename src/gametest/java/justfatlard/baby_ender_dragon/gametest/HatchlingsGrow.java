@@ -153,8 +153,9 @@ public final class HatchlingsGrow implements FabricClientGameTest {
 		hatchling.setGrown(hatchling.stage().growTicks - 40);
 	}
 
+	/** The one tamed there: the wild one, once its rider is off, walks where it likes. */
 	private static Hatchling only(ServerLevel level, BlockPos at) {
-		List<Hatchling> found = level.getEntitiesOfClass(Hatchling.class, new AABB(at).inflate(2.5));
+		List<Hatchling> found = level.getEntitiesOfClass(Hatchling.class, new AABB(at).inflate(2.5), Hatchling::isTame);
 		check(found.size() == 1, found.size() + " hatchlings at " + at.toShortString());
 		return found.getFirst();
 	}
