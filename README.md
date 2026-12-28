@@ -55,7 +55,7 @@ Put a saddle on an adolescent or a young adult, and it wears it, then right-clic
 
 ### With Wild Dragons
 
-With [Wild Dragons](https://github.com/fatlard1993/wild-dragons) installed, the eggs its gilded, chorus and pale dragons leave hatch in lava too. Everything on this page goes for them as it does for the ender dragon, but that each wears its own dragon's colours through every stage, and grows at last into that dragon, wild and owing nobody anything.
+With [Wild Dragons](https://github.com/fatlard1993/wild-dragons) installed, the eggs its ember, gilded, chorus and pale dragons leave hatch in lava too. Everything on this page goes for them as it does for the ender dragon, but that each wears its own dragon's colours through every stage, and grows at last into that dragon, wild and owing nobody anything.
 
 ### With Follow Me
 
