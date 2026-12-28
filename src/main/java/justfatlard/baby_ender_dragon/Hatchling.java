@@ -566,7 +566,7 @@ public class Hatchling extends TamableAnimal {
 		skinShown = true;
 		Breed<?> known = Breed.byId(breed);
 		if (known == null || known == Breed.ENDER) return;
-		PandoricalApi.entityModels().set(this, Hatchlings.OWN_SHAPE, known.skin(), 1.0F);
+		PandoricalApi.entityModels().set(this, known.shape(stage()), known.skin(), 1.0F);
 	}
 
 	private void showSaddle() {

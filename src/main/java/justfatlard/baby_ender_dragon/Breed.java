@@ -35,6 +35,13 @@ public record Breed<T extends Mob>(Identifier id, Block egg, Identifier skin, En
 	private static final Map<Identifier, Breed<?>> BY_ID = new HashMap<>();
 	private static final Map<Block, Breed<?>> BY_EGG = new HashMap<>();
 
+	/** What this breed adds to a stage's body, if its mod ships any for it: {@link DragonBreeds} says where. */
+	public Identifier shape(Stage stage) {
+		Identifier shape = DragonBreeds.shape(id, stage.id);
+		String file = "assets/" + shape.getNamespace() + "/pandorical/entity_models/" + shape.getPath() + ".json";
+		return FabricLoader.getInstance().getModContainer(shape.getNamespace()).flatMap(mod -> mod.findPath(file)).isPresent() ? shape : Hatchlings.OWN_SHAPE;
+	}
+
 	static void register() {
 		add(ENDER);
 		DragonBreeds.Registry registry = new DragonBreeds.Registry() {

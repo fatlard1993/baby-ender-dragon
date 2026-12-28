@@ -6,6 +6,7 @@ import justfatlard.baby_ender_dragon.Breed;
 import justfatlard.baby_ender_dragon.Hatchling;
 import justfatlard.baby_ender_dragon.Incubation;
 import justfatlard.baby_ender_dragon.Stage;
+import justfatlard.baby_ender_dragon.api.DragonBreeds;
 import justfatlard.pandorical.api.PandoricalApi;
 import justfatlard.pandorical.gametest.Smoke;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -28,12 +29,13 @@ import net.minecraft.world.phys.AABB;
 import static justfatlard.baby_ender_dragon.gametest.Kit.check;
 
 /**
- * Another mod's egg hatches its own breed, which stays that breed through every stage with a save and
+ * Another mod's egg hatches its own breed, which stays that breed through every stage, in the shape its mod ships for it, with a save and
  * a load at each, and grows into that breed's adult where it stood. The vanilla egg beside it still
  * hatches an ender dragon, saved exactly as one always was. One whose mod is away waits at the last
  * stage and is still itself.
  */
 public final class BreedsStayTheirOwn implements FabricClientGameTest {
+	private static final Identifier OWN_SHAPE = Identifier.fromNamespaceAndPath(Kit.MOD_ID, "own_shape");
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -95,6 +97,9 @@ public final class BreedsStayTheirOwn implements FabricClientGameTest {
 			check(hatchling.breed().equals(breed), "a " + breed + " was loaded as a " + hatchling.breed() + " as a " + stage);
 			hatchling.aiStep();
 			check((PandoricalApi.entityModels().get(hatchling) == null) == ender, "a loaded " + breed + " " + stage + " is in the wrong skin");
+			// The tests' breed ships parts of its own for a baby and for no other stage.
+			if (!ender) check(PandoricalApi.entityModels().get(hatchling).equals(stage == Stage.BABY ? DragonBreeds.shape(breed, stage.id) : OWN_SHAPE),
+				"a " + breed + " " + stage + " has the shape " + PandoricalApi.entityModels().get(hatchling));
 			BlockPos home = hatchling.blockPosition();
 			hatchling.growUp(level);
 			if (stage.next() != null) {

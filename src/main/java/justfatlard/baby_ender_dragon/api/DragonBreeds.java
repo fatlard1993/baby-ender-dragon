@@ -17,6 +17,14 @@ import net.minecraft.world.level.block.Block;
  * "suggests": { "baby-ender-dragon-justfatlard": "*" }
  * }</pre>
  *
+ * <p>A breed may have horns or a crest of its own, growing in as it does: ship an entity model for a stage
+ * ({@code baby}, {@code young}, {@code adolescent}, {@code young_adult}) as {@link #shape} names it, with the
+ * breed's id in its own mod's namespace, holding only {@code add} (see Pandorical's {@code EntityModelApi}).
+ * They hang on the stage's own parts, {@code head}, {@code body}, {@code neck0} up and {@code tail0} up. The
+ * ender dragon's horns and plates give way to a part named as theirs are: {@code horns} on the head,
+ * {@code back} on the body, {@code ridge} on each link of neck and tail. A stage without a model keeps the
+ * plain shape.
+ *
  * <p>Asked once, as Baby Ender Dragon initialises, which may be before the mod that answers has: name
  * blocks and entity types that exist by then, registered or not. Without Baby Ender Dragon nobody asks,
  * and a class reached only from here is never loaded.
@@ -25,6 +33,11 @@ public interface DragonBreeds {
 	String ENTRYPOINT = "baby-ender-dragon";
 
 	void register(Registry registry);
+
+	/** The entity model with a breed's own parts for a stage: {@code <namespace>:hatchling/<breed>/<stage>}. */
+	static Identifier shape(Identifier breed, String stage) {
+		return breed.withPath("hatchling/" + breed.getPath() + "/" + stage);
+	}
 
 	interface Registry {
 		/**

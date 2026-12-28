@@ -80,11 +80,15 @@ def chain_drop(links, foot):
 
 # ---- The dragon's parts, as EnderDragonModel has them.
 
+# The plates and the horns are parts of their own, "ridge" on each link, "back" on the body and "horns" on
+# the head, so that another mod's dragon can have its own in their place (api/DragonBreeds.java).
+
 def spine(name, pivot, rotation, child):
-    children = {child[0]: child[1]} if child else None
+    children = {"ridge": part(cubes=[cube((48, 0), (-1, -9, -3), (2, 4, 6))])}
+    if child:
+        children[child[0]] = child[1]
     return name, part(pivot, rotation, [
         cube((192, 104), (-5, -5, -5), (10, 10, 10)),
-        cube((48, 0), (-1, -9, -3), (2, 4, 6)),
     ], children)
 
 
@@ -92,11 +96,10 @@ def head(scale, neck_rise_total):
     return part((0, 0, -10), (-neck_rise_total, 0, 0), [
         cube((176, 44), (-6, -1, -24), (12, 5, 16)),
         cube((112, 30), (-8, -8, -10), (16, 16, 16)),
-        cube((0, 0), (-5, -12, -4), (2, 4, 6), True),
         cube((112, 0), (-5, -3, -22), (2, 2, 4), True),
-        cube((0, 0), (3, -12, -4), (2, 4, 6), True),
         cube((112, 0), (3, -3, -22), (2, 2, 4), True),
-    ], {"jaw": part((0, 4, -8), (0, 0, 0), [cube((176, 65), (-6, 0, -16), (12, 4, 16))])}, scale)
+    ], {"jaw": part((0, 4, -8), (0, 0, 0), [cube((176, 65), (-6, 0, -16), (12, 4, 16))]),
+        "horns": part(cubes=[cube((0, 0), (-5, -12, -4), (2, 4, 6), True), cube((0, 0), (3, -12, -4), (2, 4, 6), True)])}, scale)
 
 
 def neck(segments, head_scale):
@@ -186,18 +189,17 @@ def model(name, st):
     body_height = HIP + hind_drop
     shoulder = body_height - front_drop
 
-    children = {}
+    # The back's three plates; a stage that takes a saddle has none in the middle, where the seat is.
+    plates = [-26, 14] if st.get("saddle") else [-26, -6, 14]
+    children = {"back": part(cubes=[cube((220, 53), (-1, -18, z), (2, 6, 12)) for z in plates])}
     for n, p in [neck(st["neck"], st["head"]), tail(st["tail"]),
                  hind_leg(1, 16, legs), hind_leg(-1, -16, legs),
                  front_leg(1, 12, legs, shoulder), front_leg(-1, -12, legs, shoulder),
                  wing(1, st["wing"], st["wings"]), wing(-1, st["wing"], st["wings"])]:
         children[n] = p
 
-    # The back's three plates; a stage that takes a saddle has none in the middle, where the seat is.
-    plates = [-26, 14] if st.get("saddle") else [-26, -6, 14]
     body = part((0, -body_height, 0), (0, 0, 0), [
         cube((0, 0), (-12, -12, -32), (24, 24, 64)),
-        *[cube((220, 53), (-1, -18, z), (2, 6, 12)) for z in plates],
     ], children)
 
     back = body_height + 12
