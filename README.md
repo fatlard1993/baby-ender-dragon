@@ -36,7 +36,7 @@ Time only counts while the hatchling is loaded and not held by a dandelion. A ha
 
 - A hatchling belongs to whoever was near when it hatched; with nobody about, it takes to the first player who comes close.
 - It follows its owner, and right-clicking it with an empty hand tells it to sit or stand.
-- It fights whatever hurts its owner, and whatever its owner attacks.
+- It fights whatever hurts its owner, and whatever its owner attacks. With you on its back it goes where you steer it, and bites them when you bring it close. Told to stay, it stays out of it.
 - Born in lava, it cannot burn and walks on lava as a strider does.
 
 ## Riding

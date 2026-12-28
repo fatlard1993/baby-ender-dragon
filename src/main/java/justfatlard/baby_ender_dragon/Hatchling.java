@@ -16,6 +16,7 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.ConversionParams;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.TamableAnimal;
@@ -99,6 +100,9 @@ public class Hatchling extends TamableAnimal {
 	/** Ticks left of a wild ride, while an unbroken hatchling tries to shake its rider. */
 	private int bucking;
 	private int buckTurn;
+	/** Between bites with a rider up: what it takes between them on foot. */
+	private static final int BITE_EVERY = 20;
+	private int biteIn;
 	/** Ticks a second hand's click may come after the first's and still be the same click. */
 	private static final int SAME_CLICK = 3;
 	/** The game time it was last told to stay, to come, or to carry somebody. */
@@ -464,6 +468,7 @@ public class Hatchling extends TamableAnimal {
 			return;
 		}
 
+		bite();
 		Input keys = rider.getLastClientInput();
 		float forward = (keys.forward() ? 1F : 0F) - (keys.backward() ? 1F : 0F);
 		float strafe = (keys.left() ? 1F : 0F) - (keys.right() ? 1F : 0F);
@@ -471,6 +476,17 @@ public class Hatchling extends TamableAnimal {
 
 		if (flying) fly(rider, keys, forward, strafe);
 		else walk(keys, forward, strafe);
+	}
+
+	/** Its rider steers, so it goes after nothing, but what it would fight on foot it bites when carried within reach. */
+	private void bite() {
+		if (biteIn > 0) biteIn--;
+		LivingEntity target = this.getTarget();
+		if (biteIn > 0 || target == null || !target.isAlive() || !(this.level() instanceof ServerLevel level)) return;
+		if (!this.isWithinMeleeAttackRange(target) || !this.getSensing().hasLineOfSight(target)) return;
+		biteIn = BITE_EVERY;
+		this.swingForAttack(InteractionHand.MAIN_HAND);
+		this.doHurtTarget(level, target);
 	}
 
 	// ---- Breaking in
