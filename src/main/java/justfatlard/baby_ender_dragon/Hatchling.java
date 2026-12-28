@@ -213,11 +213,19 @@ public class Hatchling extends TamableAnimal {
 		this.targetSelector.addGoal(3, new HurtByTargetGoal(this).setAlertOthers());
 	}
 
-	// ---- Not an animal that breeds or eats: it is a dragon, and it is only ever this one.
+	// ---- Not an animal that breeds: it is a dragon, and it is only ever this one.
 
+	/** What mends a hurt one; block tips show a creature's food by asking this. */
 	@Override
 	public boolean isFood(ItemStack stack) {
-		return false;
+		return stack.is(ItemTags.MEAT) && stack.has(DataComponents.FOOD);
+	}
+
+	/** The egg it came from, where another creature has a spawn egg. */
+	@Override
+	public @Nullable ItemStack getPickResult() {
+		Breed<?> known = Breed.byId(breed);
+		return known == null ? super.getPickResult() : new ItemStack(known.egg());
 	}
 
 	@Override
@@ -367,7 +375,7 @@ public class Hatchling extends TamableAnimal {
 
 	/** What a hurt one would eat of this, or null. */
 	private FoodProperties mealIn(ItemStack held) {
-		return held.is(ItemTags.MEAT) && this.getHealth() < this.getMaxHealth() ? held.get(DataComponents.FOOD) : null;
+		return isFood(held) && this.getHealth() < this.getMaxHealth() ? held.get(DataComponents.FOOD) : null;
 	}
 
 	private boolean wearable(ItemStack held) {
