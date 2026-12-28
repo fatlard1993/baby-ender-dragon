@@ -99,6 +99,10 @@ public class Hatchling extends TamableAnimal {
 	/** Ticks left of a wild ride, while an unbroken hatchling tries to shake its rider. */
 	private int bucking;
 	private int buckTurn;
+	/** Ticks a second hand's click may come after the first's and still be the same click. */
+	private static final int SAME_CLICK = 3;
+	/** The game time it was last told to stay, to come, or to carry somebody. */
+	private long orderedAt = -SAME_CLICK;
 	/** Whether the players watching have been told to draw its saddle: they forget it when it unloads. */
 	private boolean saddleShown;
 
@@ -268,6 +272,12 @@ public class Hatchling extends TamableAnimal {
 	// ---- Hands
 
 	@Override
+	public void setOrderedToSit(boolean sit) {
+		super.setOrderedToSit(sit);
+		orderedAt = this.level().getGameTime();
+	}
+
+	@Override
 	public InteractionResult mobInteract(Player player, InteractionHand hand) {
 		ItemStack held = player.getItemInHand(hand);
 
@@ -292,6 +302,10 @@ public class Hatchling extends TamableAnimal {
 			}
 			return InteractionResult.SUCCESS;
 		}
+
+		// The player's game does not know this creature answers, so one click arrives twice, once for
+		// each hand, and the second would undo the first, here or in a mod that got to it before.
+		if (hand == InteractionHand.OFF_HAND && this.level().getGameTime() - orderedAt < SAME_CLICK) return InteractionResult.SUCCESS;
 
 		boolean mount = stage.rideable() && this.isSaddled() && !this.isVehicle() && !player.isSecondaryUseActive();
 		if (this.level() instanceof ServerLevel) {
