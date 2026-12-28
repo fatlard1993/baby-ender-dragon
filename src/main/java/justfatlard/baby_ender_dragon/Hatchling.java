@@ -1,5 +1,6 @@
 package justfatlard.baby_ender_dragon;
 
+import justfatlard.pandorical.MountPolicy;
 import justfatlard.pandorical.api.PandoricalApi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -82,6 +83,8 @@ public class Hatchling extends TamableAnimal {
 	/** Slowing down, more of it: let go of, it checks itself in a block or two rather than coasting on. */
 	private static final double FLY_BRAKE = 0.25;
 
+	/** Degrees a tick on the strafe keys, where those steer: a horse's, from Pandorical's own steering of one. */
+	private static final float TURN_RATE = 10.0F;
 	/** Which dragon it is. Kept as an id, so one whose mod is away for a while is still itself when it is back. */
 	private Identifier breed = Breed.ENDER.id();
 	/** Whether the players watching have been told its skin: they forget it when it unloads. */
@@ -457,11 +460,17 @@ public class Hatchling extends TamableAnimal {
 			return;
 		}
 		this.navigation.stop();
-		this.setYRot(rider.getYRot());
+		Input keys = rider.getLastClientInput();
+		float forward = (keys.forward() ? 1F : 0F) - (keys.backward() ? 1F : 0F);
+		float strafe = (keys.left() ? 1F : 0F) - (keys.right() ? 1F : 0F);
+		// Where a server has horses turn with the strafe keys and leave the rider's look alone, so does it.
+		boolean reined = MountPolicy.freeLook();
+		if (!reined) this.setYRot(rider.getYRot());
+		else if (bucking == 0) this.setYRot(this.getYRot() - strafe * TURN_RATE);
 		this.yRotO = this.getYRot();
 		this.yBodyRot = this.getYRot();
 		this.yHeadRot = this.getYRot();
-		this.setXRot(rider.getXRot() * 0.5F);
+		this.setXRot(reined && !flying ? 0F : rider.getXRot() * 0.5F);
 
 		if (bucking > 0) {
 			buck(rider);
@@ -469,9 +478,7 @@ public class Hatchling extends TamableAnimal {
 		}
 
 		bite();
-		Input keys = rider.getLastClientInput();
-		float forward = (keys.forward() ? 1F : 0F) - (keys.backward() ? 1F : 0F);
-		float strafe = (keys.left() ? 1F : 0F) - (keys.right() ? 1F : 0F);
+		if (reined) strafe = 0F;
 		if (stage().flies() && !flying && keys.jump()) takeOff();
 
 		if (flying) fly(rider, keys, forward, strafe);
@@ -556,7 +563,8 @@ public class Hatchling extends TamableAnimal {
 	 */
 	private void fly(ServerPlayer rider, Input keys, float forward, float strafe) {
 		double speed = FLY_SPEED * (keys.sprint() ? SPRINT : 1.0);
-		Vec3 look = rider.getLookAngle();
+		// Its own heading, which is the rider's unless it is turned by the keys; the rider's look still climbs and dives.
+		Vec3 look = Vec3.directionFromRotation(rider.getXRot(), this.getYRot());
 		Vec3 right = new Vec3(-look.z, 0, look.x).normalize();
 		Vec3 want = look.scale(forward * speed).add(right.scale(-strafe * speed * 0.5));
 		if (keys.jump()) want = want.add(0, speed * 0.6, 0);

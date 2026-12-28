@@ -49,6 +49,8 @@ Put a saddle on an adolescent or a young adult, and it wears it, then right-clic
 - **A young adult flies.** Jump to take off and to climb. In the air it goes where you look: look down and hold forward to come down. Let go of everything and it hangs in the air, beating its wings. Touch down without holding jump and it walks again. It takes no fall damage, and nor do you.
 
 ### With Wild Dragons
+- **With [Better Companions](https://github.com/fatlard1993/better-companions)**, it steers as a horse does there: left and right turn it, and you can look anywhere while it goes. In the air, look up or down and hold forward to climb or dive.
+
 
 With [Wild Dragons](https://github.com/fatlard1993/wild-dragons) installed, the eggs its gilded, chorus and pale dragons leave hatch in lava too. Everything on this page goes for them as it does for the ender dragon, but that each wears its own dragon's colours through every stage, and grows at last into that dragon, wild and owing nobody anything.
 
