@@ -289,16 +289,28 @@ public class Hatchling extends TamableAnimal {
 		answeredAt = this.level().getGameTime();
 	}
 
+	/** Horse armour, which only a mod puts on it, and before the click gets here. */
+	@Override
+	public void setItemSlot(EquipmentSlot slot, ItemStack worn) {
+		super.setItemSlot(slot, worn);
+		if (slot == EquipmentSlot.BODY) answeredAt = this.level().getGameTime();
+	}
+
+	@Override
+	public InteractionResult interact(Player player, InteractionHand hand, Vec3 where) {
+		// The player's game does not know this creature answers, so one click arrives twice, once for
+		// each hand, and the second would undo the first, here or in a mod that got to it before.
+		if (hand == InteractionHand.OFF_HAND && this.level().getGameTime() - answeredAt < SAME_CLICK) return InteractionResult.SUCCESS;
+		InteractionResult done = super.interact(player, hand, where);
+		if (done.consumesAction()) answeredAt = this.level().getGameTime();
+		return done;
+	}
+
 	@Override
 	public InteractionResult mobInteract(Player player, InteractionHand hand) {
 		ItemStack held = player.getItemInHand(hand);
 
-		// The player's game does not know this creature answers, so one click arrives twice, once for
-		// each hand, and the second would undo the first, here or in a mod that got to it before.
-		if (hand == InteractionHand.OFF_HAND && this.level().getGameTime() - answeredAt < SAME_CLICK) return InteractionResult.SUCCESS;
-
 		if (AgeableMob.canUseGoldenDandelion(held, true, lockParticles, this)) {
-			answeredAt = this.level().getGameTime();
 			if (this.level() instanceof ServerLevel) {
 				AgeableMob.setAgeLocked(this, () -> locked, player, held, mob -> {
 					locked = !locked;
@@ -313,7 +325,6 @@ public class Hatchling extends TamableAnimal {
 
 		FoodProperties meal = mealIn(held);
 		if (meal != null) {
-			answeredAt = this.level().getGameTime();
 			if (this.level() instanceof ServerLevel level) {
 				held.consume(1, player);
 				this.heal(HEAL_PER_NUTRITION * meal.nutrition());
@@ -324,7 +335,6 @@ public class Hatchling extends TamableAnimal {
 		}
 
 		if (wearable(held)) {
-			answeredAt = this.level().getGameTime();
 			if (this.level() instanceof ServerLevel) {
 				this.setItemSlot(EquipmentSlot.SADDLE, held.consumeAndReturn(1, player));
 				this.setGuaranteedDrop(EquipmentSlot.SADDLE);
@@ -365,7 +375,8 @@ public class Hatchling extends TamableAnimal {
 	}
 
 	private boolean wants(ItemStack held) {
-		return mealIn(held) != null || wearable(held) || AgeableMob.canUseGoldenDandelion(held, true, lockParticles, this);
+		return mealIn(held) != null || wearable(held) || held.is(Items.LEAD) || held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME)
+			|| AgeableMob.canUseGoldenDandelion(held, true, lockParticles, this);
 	}
 
 	// ---- Growing

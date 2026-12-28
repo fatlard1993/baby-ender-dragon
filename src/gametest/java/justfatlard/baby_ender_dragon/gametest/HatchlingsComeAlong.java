@@ -54,8 +54,8 @@ public final class HatchlingsComeAlong implements FabricClientGameTest {
 			dragon.breakIn();
 			dragon.setItemSlot(EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));
 			// A click, as it arrives from a player's game: once for each hand.
-			dragon.mobInteract(player, InteractionHand.MAIN_HAND);
-			dragon.mobInteract(player, InteractionHand.OFF_HAND);
+			dragon.interact(player, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+			dragon.interact(player, InteractionHand.OFF_HAND, net.minecraft.world.phys.Vec3.ZERO);
 			return at;
 		});
 		session.waitTicks(10);

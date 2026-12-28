@@ -63,8 +63,8 @@ public final class HatchlingsFight implements FabricClientGameTest {
 			if (ridden) {
 				dragon.setItemSlot(EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));
 				player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-				dragon.mobInteract(player, InteractionHand.MAIN_HAND);
-				dragon.mobInteract(player, InteractionHand.OFF_HAND);
+				dragon.interact(player, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+				dragon.interact(player, InteractionHand.OFF_HAND, net.minecraft.world.phys.Vec3.ZERO);
 			}
 			return null;
 		});
