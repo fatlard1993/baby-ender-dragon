@@ -3,6 +3,7 @@ package justfatlard.baby_ender_dragon;
 import justfatlard.pandorical.MountPolicy;
 import justfatlard.pandorical.api.PandoricalApi;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -10,6 +11,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -40,6 +42,7 @@ import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -80,11 +83,11 @@ public class Hatchling extends TamableAnimal {
 	private static final double FLY_SPEED = 0.7;
 	/** How much of the wanted velocity is taken each tick: the dragon's weight in the turn. */
 	private static final double FLY_RESPONSE = 0.12;
+	/** Degrees a tick on the strafe keys, where those steer: a horse's, from Pandorical's own steering of one. */
+	private static final float TURN_RATE = 10.0F;
 	/** Slowing down, more of it: let go of, it checks itself in a block or two rather than coasting on. */
 	private static final double FLY_BRAKE = 0.25;
 
-	/** Degrees a tick on the strafe keys, where those steer: a horse's, from Pandorical's own steering of one. */
-	private static final float TURN_RATE = 10.0F;
 	/** Which dragon it is. Kept as an id, so one whose mod is away for a while is still itself when it is back. */
 	private Identifier breed = Breed.ENDER.id();
 	/** Whether the players watching have been told its skin: they forget it when it unloads. */
@@ -106,10 +109,12 @@ public class Hatchling extends TamableAnimal {
 	/** Between bites with a rider up: what it takes between them on foot. */
 	private static final int BITE_EVERY = 20;
 	private int biteIn;
+	/** Health back for each point a meal is worth to a player: a wolf's. */
+	private static final float HEAL_PER_NUTRITION = 2F;
 	/** Ticks a second hand's click may come after the first's and still be the same click. */
 	private static final int SAME_CLICK = 3;
-	/** The game time it was last told to stay, to come, or to carry somebody. */
-	private long orderedAt = -SAME_CLICK;
+	/** The game time it last did something for a click: ate, wore, stayed, came or carried. */
+	private long answeredAt = -SAME_CLICK;
 	/** Whether the players watching have been told to draw its saddle: they forget it when it unloads. */
 	private boolean saddleShown;
 
@@ -281,14 +286,19 @@ public class Hatchling extends TamableAnimal {
 	@Override
 	public void setOrderedToSit(boolean sit) {
 		super.setOrderedToSit(sit);
-		orderedAt = this.level().getGameTime();
+		answeredAt = this.level().getGameTime();
 	}
 
 	@Override
 	public InteractionResult mobInteract(Player player, InteractionHand hand) {
 		ItemStack held = player.getItemInHand(hand);
 
+		// The player's game does not know this creature answers, so one click arrives twice, once for
+		// each hand, and the second would undo the first, here or in a mod that got to it before.
+		if (hand == InteractionHand.OFF_HAND && this.level().getGameTime() - answeredAt < SAME_CLICK) return InteractionResult.SUCCESS;
+
 		if (AgeableMob.canUseGoldenDandelion(held, true, lockParticles, this)) {
+			answeredAt = this.level().getGameTime();
 			if (this.level() instanceof ServerLevel) {
 				AgeableMob.setAgeLocked(this, () -> locked, player, held, mob -> {
 					locked = !locked;
@@ -301,7 +311,20 @@ public class Hatchling extends TamableAnimal {
 		if (!this.isTame() || !this.isOwnedBy(player)) return InteractionResult.PASS;
 		Stage stage = stage();
 
-		if (stage.rideable() && held.is(Items.SADDLE) && !this.isSaddled()) {
+		FoodProperties meal = mealIn(held);
+		if (meal != null) {
+			answeredAt = this.level().getGameTime();
+			if (this.level() instanceof ServerLevel level) {
+				held.consume(1, player);
+				this.heal(HEAL_PER_NUTRITION * meal.nutrition());
+				level.broadcastEntityEvent(this, (byte) 7);
+				this.playSound(SoundEvents.GENERIC_EAT.value(), this.getSoundVolume(), stage.pitch);
+			}
+			return InteractionResult.SUCCESS;
+		}
+
+		if (wearable(held)) {
+			answeredAt = this.level().getGameTime();
 			if (this.level() instanceof ServerLevel) {
 				this.setItemSlot(EquipmentSlot.SADDLE, held.consumeAndReturn(1, player));
 				this.setGuaranteedDrop(EquipmentSlot.SADDLE);
@@ -310,11 +333,12 @@ public class Hatchling extends TamableAnimal {
 			return InteractionResult.SUCCESS;
 		}
 
-		// The player's game does not know this creature answers, so one click arrives twice, once for
-		// each hand, and the second would undo the first, here or in a mod that got to it before.
-		if (hand == InteractionHand.OFF_HAND && this.level().getGameTime() - orderedAt < SAME_CLICK) return InteractionResult.SUCCESS;
-
 		boolean mount = stage.rideable() && this.isSaddled() && !this.isVehicle() && !player.isSecondaryUseActive();
+		// A click with something it wants in the other hand is for that, not for telling it to stay.
+		if (!mount && hand == InteractionHand.MAIN_HAND && !player.isSecondaryUseActive() && wants(player.getOffhandItem())) {
+			answeredAt = -SAME_CLICK;
+			return InteractionResult.PASS;
+		}
 		if (this.level() instanceof ServerLevel) {
 			if (mount) {
 				this.setOrderedToSit(false);
@@ -329,6 +353,19 @@ public class Hatchling extends TamableAnimal {
 			}
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/** What a hurt one would eat of this, or null. */
+	private FoodProperties mealIn(ItemStack held) {
+		return held.is(ItemTags.MEAT) && this.getHealth() < this.getMaxHealth() ? held.get(DataComponents.FOOD) : null;
+	}
+
+	private boolean wearable(ItemStack held) {
+		return stage().rideable() && held.is(Items.SADDLE) && !this.isSaddled();
+	}
+
+	private boolean wants(ItemStack held) {
+		return mealIn(held) != null || wearable(held) || AgeableMob.canUseGoldenDandelion(held, true, lockParticles, this);
 	}
 
 	// ---- Growing

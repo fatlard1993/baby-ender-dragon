@@ -9,7 +9,9 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -37,18 +39,18 @@ public final class HatchlingsStay implements FabricClientGameTest {
 					player.teleportTo(at.getX() - 2.5, at.getY(), at.getZ() + 0.5);
 					return null;
 				});
-				click(context, session, false);
+				click(context, session, dragon, false);
 				told(session, stage, "an unsaddled one's click", true);
-				click(context, session, false);
+				click(context, session, dragon, false);
 				told(session, stage, "an unsaddled one's second click", false);
 
 				Kit.ask(session, server -> {
 					dragon.setItemSlot(EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));
 					return null;
 				});
-				click(context, session, true);
+				click(context, session, dragon, true);
 				told(session, stage, "a crouched click before the ride", true);
-				click(context, session, false);
+				click(context, session, dragon, false);
 				Kit.ask(session, server -> {
 					check(session.player().getVehicle() == dragon, stage + " did not take its owner up");
 					return null;
@@ -63,7 +65,7 @@ public final class HatchlingsStay implements FabricClientGameTest {
 					return null;
 				});
 				for (int click = 1; click <= 4; click++) {
-					click(context, session, true);
+					click(context, session, dragon, true);
 					told(session, stage, "crouched click " + click + " after the ride", click % 2 == 1);
 				}
 				Kit.ask(session, server -> {
@@ -76,8 +78,11 @@ public final class HatchlingsStay implements FabricClientGameTest {
 		Kit.passed("HatchlingsStay");
 	}
 
-	/** Looks at it and presses use, as a player would, crouched or not. */
-	private static void click(ClientGameTestContext context, Smoke.Session session, boolean crouched) {
+	/**
+	 * A right click as a player without the mod sends it. Their game does not know the dragon
+	 * answers, so the click arrives once for each hand; this one has the mod, and would stop at the first.
+	 */
+	static void click(ClientGameTestContext context, Smoke.Session session, Hatchling dragon, boolean crouched) {
 		if (crouched) context.getInput().holdKey(options -> options.keyShift);
 		session.waitTicks(5);
 		Kit.ask(session, server -> {
@@ -88,7 +93,12 @@ public final class HatchlingsStay implements FabricClientGameTest {
 		});
 		session.waitTicks(4);
 		check(context.computeOnClient(client -> client.hitResult instanceof EntityHitResult), "the player is not looking at the dragon");
-		context.getInput().pressKey(options -> options.keyUse);
+		context.runOnClient(client -> {
+			for (InteractionHand hand : InteractionHand.values()) {
+				client.getConnection().send(new ServerboundInteractPacket(dragon.getId(), hand,
+					client.hitResult.getLocation().subtract(((EntityHitResult) client.hitResult).getEntity().position()), crouched));
+			}
+		});
 		session.waitTicks(6);
 		if (crouched) context.getInput().releaseKey(options -> options.keyShift);
 		session.waitTicks(3);

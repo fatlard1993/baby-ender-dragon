@@ -61,7 +61,14 @@ public final class HatchlingsGrow implements FabricClientGameTest {
 
 				Hatchling saddled = tamed(level, Stage.ADOLESCENT, saddledAt, player);
 				player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SADDLE));
+				// A click, as it arrives from a player's game: the empty hand, then the one with the saddle.
+				player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+				saddled.setOrderedToSit(false);
+				saddled.mobInteract(player, InteractionHand.MAIN_HAND);
+				check(!saddled.isOrderedToSit(), "the adolescent was told to stay by the click that saddled it");
 				check(saddled.mobInteract(player, InteractionHand.OFF_HAND).consumesAction(), "the saddle was not taken");
+				saddled.setOrderedToSit(true);
+				player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GOLDEN_DANDELION));
 				check(saddled.isSaddled(), "the adolescent took the saddle but is not saddled");
 				player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
 				almost(saddled);

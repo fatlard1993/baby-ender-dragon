@@ -37,6 +37,7 @@ Time only counts while the hatchling is loaded and not held by a dandelion. A ha
 - A hatchling belongs to whoever was near when it hatched; with nobody about, it takes to the first player who comes close.
 - It follows its owner, and right-clicking it with an empty hand tells it to sit or stand.
 - It fights whatever hurts its owner, and whatever its owner attacks. With you on its back it goes where you steer it, and bites them when you bring it close. Told to stay, it stays out of it.
+- Hurt, it eats meat to mend: right-click it with any meat, raw or cooked. A better meal mends more.
 - Born in lava, it cannot burn and walks on lava as a strider does.
 
 ## Riding
@@ -48,9 +49,9 @@ Put a saddle on an adolescent or a young adult, and it wears it, then right-clic
 - **On foot**, it goes where you face while you hold forward, and jumps when you jump. Sprint to go faster.
 - **A young adult flies.** Jump to take off and to climb. In the air it goes where you look: look down and hold forward to come down. Let go of everything and it hangs in the air, beating its wings. Touch down without holding jump and it walks again. It takes no fall damage, and nor do you.
 
-### With Wild Dragons
 - **With [Better Companions](https://github.com/fatlard1993/better-companions)**, it steers as a horse does there: left and right turn it, and you can look anywhere while it goes. In the air, look up or down and hold forward to climb or dive.
 
+### With Wild Dragons
 
 With [Wild Dragons](https://github.com/fatlard1993/wild-dragons) installed, the eggs its gilded, chorus and pale dragons leave hatch in lava too. Everything on this page goes for them as it does for the ender dragon, but that each wears its own dragon's colours through every stage, and grows at last into that dragon, wild and owing nobody anything.
 
