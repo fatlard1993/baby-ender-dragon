@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -18,16 +19,17 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * With Better Companions and Amethyst Door among the mods, one that has been ridden goes along into
- * its owner's geode and back out, whether they got off first or went straight from its back, and one
- * told to stay does not.
+ * its owner's geode and back out, whether they got off first or went straight from its back. One told
+ * to stay does not, and one told so by a click inside the geode is still waiting there on the next visit.
  */
 public final class HatchlingsComeAlong implements FabricClientGameTest {
 	private static Hatchling dragon;
 
-	private enum How { GOT_OFF, FROM_ITS_BACK, TOLD_TO_STAY }
+	private enum How { GOT_OFF, FROM_ITS_BACK, TOLD_TO_STAY, TOLD_IN_THE_GEODE }
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -36,14 +38,14 @@ public final class HatchlingsComeAlong implements FabricClientGameTest {
 		Smoke.run(context, Kit.MOD_ID, session -> {
 			Kit.prepare(session);
 			for (Stage stage : new Stage[] {Stage.ADOLESCENT, Stage.YOUNG_ADULT}) {
-				for (How how : How.values()) trip(session, stage, how, wrong);
+				for (How how : How.values()) trip(context, session, stage, how, wrong);
 			}
 		});
 		check(wrong.isEmpty(), String.join("; ", wrong));
 		Kit.passed("HatchlingsComeAlong");
 	}
 
-	private static void trip(Smoke.Session session, Stage stage, How how, List<String> wrong) {
+	private static void trip(ClientGameTestContext context, Smoke.Session session, Stage stage, How how, List<String> wrong) {
 		BlockPos home = Kit.ask(session, server -> {
 			ServerPlayer player = session.player();
 			player.getInventory().clearContent();
@@ -66,6 +68,54 @@ public final class HatchlingsComeAlong implements FabricClientGameTest {
 			return null;
 		});
 		session.waitTicks(10);
+		visit(session);
+		session.waitTicks(40);
+		Kit.ask(session, server -> {
+			ServerPlayer player = session.player();
+			check(player.level() != server.overworld(), "the player never reached their geode");
+			String seen = found(server.getAllLevels(), player);
+			boolean along = seen.equals("along");
+			if (along == (how == How.TOLD_TO_STAY)) wrong.add(stage + ", " + how + ": going into the geode it was " + seen);
+			return null;
+		});
+		if (how == How.TOLD_IN_THE_GEODE) {
+			tellToStay(context, session, stage);
+			Kit.ask(session, server -> {
+				if (!dragon.isOrderedToSit()) wrong.add(stage + ", " + how + ": a crouched click left it told to come");
+				return null;
+			});
+		}
+		Kit.ask(session, server -> {
+			session.player().teleportTo(server.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), 0F, 0F, true);
+			return null;
+		});
+		session.waitTicks(40);
+		Kit.ask(session, server -> {
+			String seen = found(server.getAllLevels(), session.player());
+			if (seen.equals("along") == (how == How.TOLD_IN_THE_GEODE)) wrong.add(stage + ", " + how + ": home again it was " + seen);
+			return null;
+		});
+		if (how == How.TOLD_IN_THE_GEODE) {
+			visit(session);
+			session.waitTicks(40);
+			Kit.ask(session, server -> {
+				String seen = found(server.getAllLevels(), session.player());
+				if (!seen.equals("along")) wrong.add(stage + ", " + how + ": back in the geode it was " + seen);
+				// Now, while it is loaded: out of the way of the next one.
+				if (session.player().level().getEntity(dragon.getUUID()) instanceof Entity there) there.discard();
+				session.player().teleportTo(server.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), 0F, 0F, true);
+				return null;
+			});
+			session.waitTicks(5);
+		}
+		Kit.ask(session, server -> {
+			for (ServerLevel level : server.getAllLevels()) if (level.getEntity(dragon.getUUID()) instanceof Entity there) there.discard();
+			return null;
+		});
+		session.waitTicks(5);
+	}
+
+	private static void visit(Smoke.Session session) {
 		Kit.ask(session, server -> {
 			try {
 				// A geode of their own, as going through an amethyst door once gives a player.
@@ -77,24 +127,24 @@ public final class HatchlingsComeAlong implements FabricClientGameTest {
 			}
 			return null;
 		});
-		session.waitTicks(40);
+	}
+
+	/** Beside its owner, wherever in the geode there is room for it, and told by a real crouched click. */
+	private static void tellToStay(ClientGameTestContext context, Smoke.Session session, Stage stage) {
 		Kit.ask(session, server -> {
 			ServerPlayer player = session.player();
-			check(player.level() != server.overworld(), "the player never reached their geode");
-			String seen = found(server.getAllLevels(), player);
-			boolean along = seen.equals("along");
-			if (along == (how == How.TOLD_TO_STAY)) wrong.add(stage + ", " + how + ": going into the geode it was " + seen);
-			player.teleportTo(server.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), 0F, 0F, true);
-			return null;
-		});
-		session.waitTicks(40);
-		Kit.ask(session, server -> {
-			String seen = found(server.getAllLevels(), session.player());
-			if (!seen.equals("along")) wrong.add(stage + ", " + how + ": home again it was " + seen);
-			for (ServerLevel level : server.getAllLevels()) if (level.getEntity(dragon.getUUID()) instanceof Entity there) there.discard();
-			return null;
+			dragon = (Hatchling) player.level().getEntity(dragon.getUUID());
+			check(dragon != null, stage + " is not in the geode to be told anything");
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				Vec3 at = player.position().relative(side, 1.5 + stage.width / 2);
+				if (!player.level().noCollision(dragon, dragon.getDimensions(dragon.getPose()).makeBoundingBox(at))) continue;
+				dragon.teleportTo(at.x, at.y, at.z);
+				return null;
+			}
+			throw new AssertionError("no room in the geode beside its owner for " + stage);
 		});
 		session.waitTicks(5);
+		HatchlingsStay.click(context, session, dragon, true);
 	}
 
 	private static String found(Iterable<ServerLevel> levels, ServerPlayer player) {
