@@ -5,6 +5,7 @@ import static justfatlard.baby_ender_dragon.gametest.Kit.check;
 import java.util.ArrayList;
 import java.util.List;
 import justfatlard.baby_ender_dragon.Hatchling;
+import justfatlard.baby_ender_dragon.Hatchlings;
 import justfatlard.baby_ender_dragon.Stage;
 import justfatlard.pandorical.gametest.Smoke;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -39,6 +40,17 @@ public final class HatchlingsFight implements FabricClientGameTest {
 				fight(session, stage, "what hit its owner", false, false, wrong);
 				if (stage.rideable()) fight(session, stage, "what its rider hit", true, true, wrong);
 			}
+			Kit.ask(session, server -> {
+				ServerPlayer player = session.player();
+				Hatchling mine = Hatchlings.type(Stage.YOUNG).create(server.overworld(), EntitySpawnReason.COMMAND);
+				Hatchling theirs = Hatchlings.type(Stage.BABY).create(server.overworld(), EntitySpawnReason.COMMAND);
+				mine.tame(player);
+				if (!mine.wantsToAttack(theirs, player)) wrong.add("a dragon will not fight a wild one");
+				theirs.setTame(true, false);
+				if (mine.wantsToAttack(theirs, player)) wrong.add("a dragon goes for somebody else's dragon");
+				if (mine.wantsToAttack(EntityTypes.CREEPER.create(server.overworld(), EntitySpawnReason.COMMAND), player)) wrong.add("a dragon goes for a creeper");
+				return null;
+			});
 		});
 		check(wrong.isEmpty(), String.join("; ", wrong));
 		Kit.passed("HatchlingsFight");

@@ -19,6 +19,10 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.ConversionParams;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Ghast;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
@@ -296,6 +300,15 @@ public class Hatchling extends TamableAnimal {
 			return true;
 		}
 		return false;
+	}
+
+	/** A wolf's manners: nobody's pet or horse, and nothing that blows up on whoever comes near. */
+	@Override
+	public boolean wantsToAttack(LivingEntity target, LivingEntity owner) {
+		if (target instanceof Creeper || target instanceof Ghast || target instanceof ArmorStand) return false;
+		if (target instanceof Player struck && owner instanceof Player by && !by.canHarmPlayer(struck)) return false;
+		if (target instanceof AbstractHorse horse && horse.isTamed()) return false;
+		return !(target instanceof TamableAnimal pet && pet.isTame());
 	}
 
 	// ---- Not an animal that breeds: it is a dragon, and it is only ever this one.
