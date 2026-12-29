@@ -39,6 +39,7 @@ Time only counts while the hatchling is loaded and not held by a dandelion. A ha
 - It fights whatever hurts its owner, and whatever its owner attacks. With you on its back it goes where you steer it, and bites them when you bring it close. Told to stay, it stays out of it.
 - Hurt, it eats meat to mend: right-click it with any meat, raw or cooked. A better meal mends more.
 - Born in lava, it cannot burn and walks on lava as a strider does.
+- Chorus plants never stop it. It brushes through them, ridden or not, and leaves them standing.
 
 ## Riding
 

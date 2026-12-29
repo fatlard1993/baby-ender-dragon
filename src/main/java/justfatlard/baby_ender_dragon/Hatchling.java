@@ -39,6 +39,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
@@ -47,6 +48,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -186,8 +188,22 @@ public class Hatchling extends TamableAnimal {
 
 	@Override
 	protected PathNavigation createNavigation(Level level) {
-		if (!stage().flies()) return super.createNavigation(level);
-		FlyingPathNavigation navigation = new FlyingPathNavigation(this, level);
+		if (!stage().flies()) {
+			return new GroundPathNavigation(this, level) {
+				@Override
+				protected PathFinder createPathFinder(int maxVisitedNodes) {
+					this.nodeEvaluator = new ChorusGivesWay.Walking();
+					return new PathFinder(this.nodeEvaluator, maxVisitedNodes);
+				}
+			};
+		}
+		FlyingPathNavigation navigation = new FlyingPathNavigation(this, level) {
+			@Override
+			protected PathFinder createPathFinder(int maxVisitedNodes) {
+				this.nodeEvaluator = new ChorusGivesWay.Flying();
+				return new PathFinder(this.nodeEvaluator, maxVisitedNodes);
+			}
+		};
 		navigation.setCanOpenDoors(false);
 		navigation.setCanFloat(true);
 		return navigation;
