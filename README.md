@@ -59,11 +59,11 @@ With [Wild Dragons](https://github.com/fatlard1993/wild-dragons) installed, the 
 
 ### With Follow Me
 
-With [Follow Me](https://github.com/fatlard1993/follow-me) installed, a player riding along behind somebody in the End rides an adolescent dragon, or a young adult when the ride takes to the air, and `/follow as dragon` has them ride as a baby dragon instead. Only a game with Pandorical draws the dragons, so a player without it sees nothing where one rides.
+With [Follow Me](https://github.com/fatlard1993/follow-me) installed, a player riding along behind somebody in the End rides an adolescent dragon, or a young adult when the ride takes to the air, and `/follow as dragon` has them ride as a baby dragon instead. Pandorical draws the dragons.
 
 ## For server owners
 
-Server-side, with [Fabric API](https://modrinth.com/mod/fabric-api) and [Pandorical](https://github.com/fatlard1993/pandorical), which is required on the server and on every player's client: Pandorical is what draws a hatchling, from a model built out of the ender dragon's own parts and skin. A client without it does not see hatchlings at all.
+Server-side, with [Fabric API](https://modrinth.com/mod/fabric-api) and [Pandorical](https://github.com/fatlard1993/pandorical), which is required on the server and on every player's client: Pandorical is what draws a hatchling, from a model built out of the ender dragon's own parts and skin. A server running it turns away a Java game without it.
 
 The egg is the vanilla block, and the adult the vanilla ender dragon, so neither needs anything on the client.
 
