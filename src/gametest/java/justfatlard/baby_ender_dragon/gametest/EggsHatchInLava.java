@@ -60,7 +60,8 @@ public final class EggsHatchInLava implements FabricClientGameTest {
 				ServerLevel level = server.overworld();
 				Incubation incubation = Incubation.of(level);
 				check(!level.getBlockState(eggs[0]).is(Blocks.DRAGON_EGG), "a warm egg did not hatch");
-				List<Hatchling> babies = level.getEntitiesOfClass(Hatchling.class, new AABB(eggs[0]).inflate(2));
+				// As far as it can have walked to its owner by now, and over the other two eggs as well.
+				List<Hatchling> babies = level.getEntitiesOfClass(Hatchling.class, new AABB(eggs[0]).inflate(16));
 				check(babies.size() == 1, "the egg hatched " + babies.size() + " hatchlings");
 				Hatchling baby = babies.getFirst();
 				check(baby.stage() == Stage.BABY, "the egg hatched a " + baby.stage());
