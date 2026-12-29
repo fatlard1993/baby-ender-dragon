@@ -52,6 +52,11 @@ public enum Stage {
 		return ride == Ride.FLIES;
 	}
 
+	/** A baby has four hearts and no business in a fight. */
+	public boolean fights() {
+		return this != BABY;
+	}
+
 	/** The stage after this one, or null when what comes next is the ender dragon. */
 	public @Nullable Stage next() {
 		int next = ordinal() + 1;

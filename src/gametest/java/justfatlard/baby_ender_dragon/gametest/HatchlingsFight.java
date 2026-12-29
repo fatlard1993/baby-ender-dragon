@@ -100,7 +100,9 @@ public final class HatchlingsFight implements FabricClientGameTest {
 			zombie.discard();
 			return now;
 		});
-		if (!bit) wrong.add(stage + " never bit " + what + " (" + state + ")");
+		if (!stage.fights()) {
+			if (bit) wrong.add(stage + " ran into a fight with " + what);
+		} else if (!bit) wrong.add(stage + " never bit " + what + " (" + state + ")");
 		session.waitTicks(5);
 	}
 }

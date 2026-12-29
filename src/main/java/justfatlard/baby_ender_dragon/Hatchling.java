@@ -32,6 +32,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
@@ -219,7 +220,7 @@ public class Hatchling extends TamableAnimal {
 		Stage stage = stage();
 		this.goalSelector.addGoal(0, new FloatGoal(this));
 		this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this));
-		this.goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.2, true));
+		if (stage.fights()) this.goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.2, true));
 		this.goalSelector.addGoal(4, new FollowOwnerGoal(this, 1.0, followFrom(stage), near(stage)));
 		this.goalSelector.addGoal(6, stage.flies()
 			? new WaterAvoidingRandomFlyingGoal(this, 1.0)
@@ -227,6 +228,10 @@ public class Hatchling extends TamableAnimal {
 		this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
 		this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 
+		if (!stage.fights()) {
+			this.goalSelector.addGoal(3, new PanicGoal(this, 1.4));
+			return;
+		}
 		this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
 		this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
 		this.targetSelector.addGoal(3, new HurtByTargetGoal(this).setAlertOthers());
