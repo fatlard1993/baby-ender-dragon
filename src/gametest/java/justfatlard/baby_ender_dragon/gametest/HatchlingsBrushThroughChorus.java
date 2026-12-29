@@ -21,8 +21,8 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChorusFlowerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
@@ -72,7 +72,7 @@ public final class HatchlingsBrushThroughChorus implements FabricClientGameTest 
 				return standing;
 			});
 			check(stuck.isEmpty(), "stuck in the chorus: " + String.join("; ", stuck));
-			check(left == thicket(middle).size(), "only " + left + " of the chorus was left standing");
+			check(left == thicket(middle).size(), "only " + left + " of the " + thicket(middle).size() + " chorus blocks were left standing");
 
 			wall(session, middle, false);
 			double through = ride(context, session, middle, Stage.YOUNG_ADULT);
@@ -146,7 +146,12 @@ public final class HatchlingsBrushThroughChorus implements FabricClientGameTest 
 		return reached;
 	}
 
+	/** Every other stalk, as chorus grows: side by side they would bring each other down, and this leaves no straight way between. */
 	private static List<BlockPos> thicket(BlockPos middle) {
+		return wallCells(middle).stream().filter(at -> (at.getX() - middle.getX() + at.getZ() - middle.getZ()) % 2 == 0).toList();
+	}
+
+	private static List<BlockPos> wallCells(BlockPos middle) {
 		List<BlockPos> cells = new ArrayList<>();
 		for (int east = -1; east <= 1; east++) {
 			for (int south = -HALF; south <= HALF; south++) {
@@ -158,11 +163,12 @@ public final class HatchlingsBrushThroughChorus implements FabricClientGameTest 
 
 	private static void wall(Smoke.Session session, BlockPos middle, boolean chorus) {
 		Kit.ask(session, server -> {
-			for (BlockPos at : thicket(middle)) {
+			for (BlockPos at : wallCells(middle)) server.overworld().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+			for (BlockPos at : chorus ? thicket(middle) : wallCells(middle)) {
+				if (chorus && at.getY() == middle.getY()) server.overworld().setBlockAndUpdate(at.below(), Blocks.END_STONE.defaultBlockState());
 				BlockState state = !chorus ? Blocks.STONE.defaultBlockState()
-					: at.getY() == middle.getY() + 7 ? Blocks.CHORUS_FLOWER.defaultBlockState() : Blocks.CHORUS_PLANT.defaultBlockState();
-				// Told to nobody beside it: chorus on stone would fall as soon as it looked.
-				server.overworld().setBlock(at, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+					: at.getY() == middle.getY() + 7 ? Blocks.CHORUS_FLOWER.defaultBlockState().setValue(ChorusFlowerBlock.AGE, 5) : Blocks.CHORUS_PLANT.defaultBlockState();
+				server.overworld().setBlockAndUpdate(at, state);
 			}
 			return null;
 		});
