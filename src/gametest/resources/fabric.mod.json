@@ -9,6 +9,7 @@
 	"entrypoints": {
 		"fabric-client-gametest": [
 			"justfatlard.baby_ender_dragon.gametest.SmokeTest",
+			"justfatlard.baby_ender_dragon.gametest.EggsDoNotBurn",
 			"justfatlard.baby_ender_dragon.gametest.EggsHatchInLava",
 			"justfatlard.baby_ender_dragon.gametest.EggsKnowWhoseTheyAre",
 			"justfatlard.baby_ender_dragon.gametest.EggsStayInLava",
