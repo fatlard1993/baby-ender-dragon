@@ -286,25 +286,31 @@ public class Hatchling extends TamableAnimal {
 		if (this.distanceTo(owner) >= LOST) super.tryToTeleportToOwner();
 	}
 
+	private static final int[] HEIGHTS = {0, 1, -1, 2, -2};
+
 	/** No nearer than it would have walked, and behind them if there is room for it there. */
 	private boolean landNear(LivingEntity owner) {
 		for (int tried = 0; tried < 40; tried++) {
 			double spread = tried < 20 ? 120 : 360;
 			double turn = Math.toRadians(owner.getYRot() + 180 + (this.random.nextDouble() - 0.5) * spread);
 			double out = near(stage()) + 1 + this.random.nextDouble() * 3;
-			BlockPos at = BlockPos.containing(owner.getX() - Math.sin(turn) * out, owner.getY() + this.random.nextIntBetweenInclusive(-2, 2),
-				owner.getZ() + Math.cos(turn) * out);
-			PathType there = WalkNodeEvaluator.getPathTypeStatic(this, at);
-			boolean airborne = stage().flies() && !owner.onGround() && there == PathType.OPEN;
-			if (there != PathType.WALKABLE && !airborne) continue;
-			Vec3 spot = Vec3.atBottomCenterOf(at);
-			if (!this.level().noCollision(this, this.getBoundingBox().move(spot.subtract(this.position())))) continue;
-			this.snapTo(spot.x, spot.y, spot.z, this.getYRot(), this.getXRot());
-			this.navigation.stop();
-			closest = Double.MAX_VALUE;
-			return true;
+			for (int up : HEIGHTS) {
+				if (land(owner, BlockPos.containing(owner.getX() - Math.sin(turn) * out, owner.getY() + up, owner.getZ() + Math.cos(turn) * out))) return true;
+			}
 		}
 		return false;
+	}
+
+	private boolean land(LivingEntity owner, BlockPos at) {
+		PathType there = WalkNodeEvaluator.getPathTypeStatic(this, at);
+		boolean airborne = stage().flies() && !owner.onGround() && there == PathType.OPEN;
+		if (there != PathType.WALKABLE && !airborne) return false;
+		Vec3 spot = Vec3.atBottomCenterOf(at);
+		if (!this.level().noCollision(this, this.getBoundingBox().move(spot.subtract(this.position())))) return false;
+		this.snapTo(spot.x, spot.y, spot.z, this.getYRot(), this.getXRot());
+		this.navigation.stop();
+		closest = Double.MAX_VALUE;
+		return true;
 	}
 
 	/** A wolf's manners: nobody's pet or horse, and nothing that blows up on whoever comes near. */
