@@ -4,6 +4,15 @@
 		"The dragon egg hatches now: set it in lava and wait, and you have a baby ender dragon of your own. It grows from a pet into a mount into a flyer, and at last into the ender dragon itself, unless a golden dandelion keeps it as it is."
 	],
 	"versions": {
+		"0.2.4": [
+			"A dragon you raised brushes through chorus plants instead of getting stuck on them, with you on its back or finding its own way, and the plants stay standing.",
+			"A dragon big enough to ride flies or walks after you instead of jumping to you all the time, and when it does jump it lands behind you and clear of your view.",
+			"A hatchling belongs to whoever put its egg in the lava, not to whoever is standing nearest when it hatches.",
+			"A dragon egg broken out of the lava, or dropped in it, no longer burns up.",
+			"Another mod's dragons can have horns, a ridge and a tail of their own, growing in as they are raised.",
+			"A dragon you raised leaves other people's pets and horses alone when a swing of yours catches one, and never runs at a creeper, as a wolf doesn't.",
+			"A baby dragon keeps out of fights, and runs if it is hurt, instead of flying at whatever you hit with its four hearts."
+		],
 		"0.2.3": [
 			"Looking at a hatched dragon shows its egg and the meats that mend it, as other animals show theirs."
 		],
