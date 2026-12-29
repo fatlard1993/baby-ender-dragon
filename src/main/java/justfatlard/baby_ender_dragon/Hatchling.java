@@ -48,6 +48,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
@@ -215,9 +216,7 @@ public class Hatchling extends TamableAnimal {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
 		this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this));
 		this.goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.2, true));
-		// Keeps a little further off as it grows, so a ravager-sized one is not underfoot.
-		float near = 2.0F + stage.width * 2.0F;
-		this.goalSelector.addGoal(4, new FollowOwnerGoal(this, 1.0, near + 6.0F, near));
+		this.goalSelector.addGoal(4, new FollowOwnerGoal(this, 1.0, followFrom(stage), near(stage)));
 		this.goalSelector.addGoal(6, stage.flies()
 			? new WaterAvoidingRandomFlyingGoal(this, 1.0)
 			: new WaterAvoidingRandomStrollGoal(this, 1.0));
@@ -227,6 +226,76 @@ public class Hatchling extends TamableAnimal {
 		this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
 		this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
 		this.targetSelector.addGoal(3, new HurtByTargetGoal(this).setAlertOthers());
+	}
+
+	// ---- Following. A pet is taken for wolf-sized: it jumps to its owner from twelve blocks off, and
+	// lands two or three from them. One big enough to ride sets out only about there, so it would
+	// jump every time, and its neck and wings would land across its owner's face.
+
+	/** How near it comes: a little further off as it grows, so a ravager-sized one is not underfoot. */
+	private static float near(Stage stage) {
+		return 2.0F + stage.width * 2.0F;
+	}
+
+	private static float followFrom(Stage stage) {
+		return near(stage) + 6.0F;
+	}
+
+	/** Blocks more than it sets out at before a big one jumps though it is getting closer. */
+	private static final float LAGGING = 12.0F;
+	/** Ticks without getting closer before a big one is taken to be stuck. */
+	private static final int STUCK = 100;
+	/** Blocks off at which a big one lands wherever it can sooner than be left behind. */
+	private static final float LOST = 48.0F;
+	private double closest = Double.MAX_VALUE;
+	private int closestAt;
+	private int askedAt;
+
+	@Override
+	public boolean shouldTryTeleportToOwner() {
+		boolean far = super.shouldTryTeleportToOwner();
+		LivingEntity owner = this.getOwner();
+		if (!stage().rideable() || !far || owner == null) return far;
+		double off = this.distanceTo(owner);
+		// Not asked lately: it was near, or sitting, and has only now set out.
+		if (this.tickCount - askedAt > 20 || off < closest - 0.5) {
+			closest = off;
+			closestAt = this.tickCount;
+		}
+		askedAt = this.tickCount;
+		return off >= followFrom(stage()) + LAGGING || this.tickCount - closestAt >= STUCK;
+	}
+
+	@Override
+	public void tryToTeleportToOwner() {
+		LivingEntity owner = this.getOwner();
+		if (!stage().rideable() || owner == null) {
+			super.tryToTeleportToOwner();
+			return;
+		}
+		if (landNear(owner)) return;
+		if (this.distanceTo(owner) >= LOST) super.tryToTeleportToOwner();
+	}
+
+	/** No nearer than it would have walked, and behind them if there is room for it there. */
+	private boolean landNear(LivingEntity owner) {
+		for (int tried = 0; tried < 40; tried++) {
+			double spread = tried < 20 ? 120 : 360;
+			double turn = Math.toRadians(owner.getYRot() + 180 + (this.random.nextDouble() - 0.5) * spread);
+			double out = near(stage()) + 1 + this.random.nextDouble() * 3;
+			BlockPos at = BlockPos.containing(owner.getX() - Math.sin(turn) * out, owner.getY() + this.random.nextIntBetweenInclusive(-2, 2),
+				owner.getZ() + Math.cos(turn) * out);
+			PathType there = WalkNodeEvaluator.getPathTypeStatic(this, at);
+			boolean airborne = stage().flies() && !owner.onGround() && there == PathType.OPEN;
+			if (there != PathType.WALKABLE && !airborne) continue;
+			Vec3 spot = Vec3.atBottomCenterOf(at);
+			if (!this.level().noCollision(this, this.getBoundingBox().move(spot.subtract(this.position())))) continue;
+			this.snapTo(spot.x, spot.y, spot.z, this.getYRot(), this.getXRot());
+			this.navigation.stop();
+			closest = Double.MAX_VALUE;
+			return true;
+		}
+		return false;
 	}
 
 	// ---- Not an animal that breeds: it is a dragon, and it is only ever this one.
