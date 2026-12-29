@@ -4,6 +4,9 @@
 		"The dragon egg hatches now: set it in lava and wait, and you have a baby ender dragon of your own. It grows from a pet into a mount into a flyer, and at last into the ender dragon itself, unless a golden dandelion keeps it as it is."
 	],
 	"versions": {
+		"0.2.3": [
+			"Looking at a hatched dragon shows its egg and the meats that mend it, as other animals show theirs."
+		],
 		"0.2.2": [
 			"A hatched dragon goes back to staying and following when you tell it, after you have ridden it too.",
 			"A dragon you are riding bites what you fight, or what fights you, when you carry it within reach.",
