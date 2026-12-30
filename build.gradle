@@ -18,12 +18,17 @@ loom {
 // Smoke and full gametests, configured once for the whole suite in Pandorical.
 apply from: file("../pandorical/gametest.gradle")
 
+evaluationDependsOn(':pandorical')
+def pandoricalClientClasses = project(':pandorical').sourceSets.client.output
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
 	implementation(project(':pandorical'))
+	// Pandorical's client side, for the tests that ask what a player is shown.
+	gametestCompileOnly(pandoricalClientClasses)
 
 	// Optional: block-tip integration, compile-only and never bundled; the tests read the card through
 	// it. By the version block-tip declares, since build/libs keeps old jars.

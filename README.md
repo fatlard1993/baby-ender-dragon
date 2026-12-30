@@ -15,7 +15,7 @@ Killing the dragon leaves you a trophy that does nothing but sit on a shelf and 
 - **Lava never burns an egg**, broken out of it or dropped in it: fish it out.
 - **Take the lava away from the egg** and it goes cold and starts again. It only warms while somebody is near enough for it to be loaded.
 - **A hatchling grows through four stages**, each the ender dragon's own shape and skin in miniature, and then into the ender dragon.
-- **A golden dandelion holds it at the stage it is**, as it holds a baby animal. A second one lets it grow again.
+- **A golden dandelion holds it at the stage it is**, as it holds a baby animal. A second one lets it grow again. While it is held it wears a crown of golden dandelions, and with [Block Tip](https://github.com/fatlard1993/block-tip) its card says it won't grow. The card's upper bar is how far through its stage it is, green while it grows and gold while it is held.
 - **From the adolescent on, it takes a saddle**, and the young adult flies.
 - **Every dragon leaves an egg.** Not only the first one killed in the End: each dragon after it sets an egg on the portal too, and a dragon dying anywhere else leaves one on the ground beneath it. A dragon you raised can give you the next one.
 

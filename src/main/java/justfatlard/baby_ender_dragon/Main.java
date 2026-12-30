@@ -1,6 +1,7 @@
 package justfatlard.baby_ender_dragon;
 
 import justfatlard.baby_ender_dragon.integration.EggTips;
+import justfatlard.baby_ender_dragon.integration.HatchlingTips;
 import justfatlard.pandorical.api.PandoricalApi;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -24,7 +25,10 @@ public class Main implements ModInitializer {
 		PandoricalApi.content().registerModAssets(MOD_ID);
 		ServerTickEvents.END_LEVEL_TICK.register(level -> Incubation.of(level).tick(level));
 
-		if (FabricLoader.getInstance().isModLoaded("block-tip")) EggTips.register();
+		if (FabricLoader.getInstance().isModLoaded("block-tip")) {
+			EggTips.register();
+			HatchlingTips.register();
+		}
 
 		LOGGER.info("[{}] The dragon egg hatches in lava, in {} minutes", MOD_ID, Incubation.HATCH_TICKS / 1200);
 	}
