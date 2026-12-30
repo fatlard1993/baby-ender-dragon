@@ -4,6 +4,10 @@
 		"The dragon egg hatches now: set it in lava and wait, and you have a baby ender dragon of your own. It grows from a pet into a mount into a flyer, and at last into the ender dragon itself, unless a golden dandelion keeps it as it is."
 	],
 	"versions": {
+		"0.2.5": [
+			"A dragon you raised still circles the place it grew up after a restart, instead of the middle of the world.",
+			"A dragon held by a golden dandelion wears a crown of them, and its card shows how far it has grown and whether it is held."
+		],
 		"0.2.4": [
 			"A dragon you raised brushes through chorus plants instead of getting stuck on them, with you on its back or finding its own way, and the plants stay standing.",
 			"A dragon big enough to ride flies or walks after you instead of jumping to you all the time, and when it does jump it lands behind you and clear of your view.",
