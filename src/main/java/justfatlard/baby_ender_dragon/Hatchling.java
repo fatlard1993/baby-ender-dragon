@@ -123,8 +123,8 @@ public class Hatchling extends TamableAnimal {
 	private static final int SAME_CLICK = 3;
 	/** The game time it last did something for a click: ate, wore, stayed, came or carried. */
 	private long answeredAt = -SAME_CLICK;
-	/** What the players watching have been told it wears, or null for nothing: they forget it when it unloads. */
-	private @Nullable Identifier wornShown;
+	/** Whether the players watching have been told to draw its saddle: they forget it when it unloads. */
+	private boolean saddleShown;
 
 	public Hatchling(EntityType<? extends Hatchling> type, Level level) {
 		super(type, level);
@@ -504,7 +504,7 @@ public class Hatchling extends TamableAnimal {
 		if (!(this.level() instanceof ServerLevel level) || !this.isAlive()) return;
 
 		showSkin();
-		showWorn();
+		showSaddle();
 		if (lockParticles > 0) lockParticles = AgeableMob.makeAgeLockedParticle(level, this, lockParticles, locked);
 		// Ridden, it neither takes to anybody nor grows: growing up would throw the rider off. Only
 		// something like Follow Me rides one untamed, and its rider is not adopting it.
@@ -593,12 +593,10 @@ public class Hatchling extends TamableAnimal {
 		PandoricalApi.entityModels().set(this, known.shape(stage()), known.skin(), 1.0F);
 	}
 
-	/** Its saddle, and a crown of golden dandelions while one holds it at its stage. */
-	private void showWorn() {
-		Identifier worn = this.isSaddled() ? locked ? Hatchlings.SADDLE_AND_CROWN : Hatchlings.SADDLE : locked ? Hatchlings.CROWN : null;
-		if (java.util.Objects.equals(worn, wornShown)) return;
-		wornShown = worn;
-		if (worn != null) PandoricalApi.entityOverlays().set(this, worn);
+	private void showSaddle() {
+		if (this.isSaddled() == saddleShown) return;
+		saddleShown = this.isSaddled();
+		if (saddleShown) PandoricalApi.entityOverlays().set(this, Hatchlings.SADDLE);
 		else PandoricalApi.entityOverlays().clear(this);
 	}
 

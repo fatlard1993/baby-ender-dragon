@@ -30,9 +30,6 @@ public final class Hatchlings {
 	static final Identifier OWN_SHAPE = Identifier.fromNamespaceAndPath(Main.MOD_ID, "own_shape");
 	/** Laid over the skin of a saddled hatchling, on the same body: from generate_saddle.py. */
 	public static final Identifier SADDLE = Identifier.fromNamespaceAndPath(Main.MOD_ID, "textures/entity/saddle.png");
-	/** Laid over one a golden dandelion holds at its stage, alone and with its saddle: from generate_crown.py. */
-	public static final Identifier CROWN = Identifier.fromNamespaceAndPath(Main.MOD_ID, "textures/entity/crown.png");
-	public static final Identifier SADDLE_AND_CROWN = Identifier.fromNamespaceAndPath(Main.MOD_ID, "textures/entity/saddle_and_crown.png");
 
 	private static final Map<Stage, EntityType<Hatchling>> TYPES = new EnumMap<>(Stage.class);
 	private static final Map<EntityType<?>, Stage> STAGES = new java.util.HashMap<>();

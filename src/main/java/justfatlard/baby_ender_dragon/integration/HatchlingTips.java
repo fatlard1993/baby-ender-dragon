@@ -12,7 +12,11 @@ public final class HatchlingTips {
 	private static final String HELD = "#FFF2C230";
 
 	public static void register() {
-		BlockTipApi.describeEntity((entity, player) -> entity instanceof Hatchling dragon && dragon.isLocked() ? "Won't grow" : null);
+		try {
+			BlockTipApi.heldYoung(entity -> entity instanceof Hatchling dragon && dragon.isLocked());
+		} catch (LinkageError older) {
+			BlockTipApi.describeEntity((entity, player) -> entity instanceof Hatchling dragon && dragon.isLocked() ? "Won't grow" : null);
+		}
 		BlockTipApi.meterEntity((entity, player) -> entity instanceof Hatchling dragon
 			? new BlockTipApi.Meter(dragon.grownFraction(), dragon.isLocked() ? HELD : GROWING) : null);
 	}

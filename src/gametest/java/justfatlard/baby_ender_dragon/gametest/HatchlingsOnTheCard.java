@@ -30,7 +30,7 @@ import net.minecraft.world.item.Items;
 
 /**
  * Looking at a hatchling of any age, or of another mod's breed, shows its egg for a picture and a meat that mends it. One held
- * by a golden dandelion says it won't grow, its bar turns gold and it wears a crown of them, until a second dandelion.
+ * by a golden dandelion shows the dandelion, says it won't grow and has a gold bar, until a second one; what it wears stays its saddle.
  */
 public final class HatchlingsOnTheCard implements FabricClientGameTest {
 	@Override
@@ -104,6 +104,7 @@ public final class HatchlingsOnTheCard implements FabricClientGameTest {
 				Sighted card = Sighted.inFrontOf(session.player());
 				List<String> lines = card.details().stream().map(BlockTipApi.Tip::line).toList();
 				check(lines.contains("Won't grow") == locked, stage + (locked ? " held" : " let go") + " says " + lines);
+				check(card.heldYoung() == locked, stage + (locked ? " held shows no" : " let go still shows a") + " dandelion");
 				check(card.meter() != null && card.meter().color().equals(locked ? "#FFF2C230" : "#FF5CC23A"), stage + (locked ? " held" : " let go") + " has the bar " + card.meter());
 				return null;
 			});
@@ -111,7 +112,7 @@ public final class HatchlingsOnTheCard implements FabricClientGameTest {
 			check(!read.contains("item.") && read.contains("Won't grow") == locked, stage + (locked ? " held" : " let go") + " reads '" + read + "' on the player's screen");
 			int id = Kit.ask(session, server -> face(session.player()).getId());
 			Identifier wears = context.computeOnClient(client -> EntityOverlayStore.get(id));
-			Identifier should = locked ? saddled ? Hatchlings.SADDLE_AND_CROWN : Hatchlings.CROWN : saddled ? Hatchlings.SADDLE : null;
+			Identifier should = saddled ? Hatchlings.SADDLE : null;
 			check(java.util.Objects.equals(wears, should), stage + (locked ? " held" : " let go") + " is drawn wearing " + wears);
 		}
 		Kit.ask(session, server -> {
